@@ -55,6 +55,17 @@ module Ladl
       # bound from the labeller bindings.
       def label_key(key, bindings)
         value = catalog_value(key, bindings)
+        # A label vocabulary is the host's own contract: the engine
+        # renders unknown references softly (per the upstream Fluent
+        # fixtures), but a catalog value referencing a message absent
+        # from the vocabulary is a profile error, not a "{nowhere}"
+        # string leaking into a published document.
+        missing = Rhoella::Parser.new(value).references - message_table(bindings).keys
+        unless missing.empty?
+          raise Rhoella::ResolutionError,
+            "references unknown message(s) #{missing.join(', ')}"
+        end
+
         Rhoella.format(value, {
           "n" => bindings[:n].to_s,
           "pn" => bindings[:pn].to_s,
