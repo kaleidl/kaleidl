@@ -2,9 +2,9 @@
 
 require "spec_helper"
 
-RSpec.describe Ladl::Sequences do
+RSpec.describe Kaleidl::Sequences do
   def seq_value(name, position)
-    described_class.value_for(Ladl::Sequences::Registry.lookup(name), position)
+    described_class.value_for(Kaleidl::Sequences::Registry.lookup(name), position)
   end
 
   describe "default sequences (MN 112 runtime requirements)" do
@@ -104,7 +104,7 @@ RSpec.describe Ladl::Sequences do
 
   describe "profile-defined sequence instances (MN 112 NumericSequence)" do
     it "supports base_sequence, initial_value and increment (jump sequences)" do
-      triple = Ladl::NumericSequence.new(
+      triple = Kaleidl::NumericSequence.new(
         base_sequence: "ArabicIndicNumericSequence",
         initial_value: 1, increment: 3
       )
@@ -114,7 +114,7 @@ RSpec.describe Ladl::Sequences do
     end
 
     it "supports even-only custom sequences" do
-      even = Ladl::NumericSequence.new(
+      even = Kaleidl::NumericSequence.new(
         base_sequence: "ChineseNumericSequence",
         initial_value: 2, increment: 2
       )
@@ -123,20 +123,20 @@ RSpec.describe Ladl::Sequences do
     end
 
     it "raises on undefined base sequences" do
-      broken = Ladl::NumericSequence.new(base_sequence: "Nope", format: "decimal")
+      broken = Kaleidl::NumericSequence.new(base_sequence: "Nope", format: "decimal")
       expect { described_class.value_for(broken, 1) }
-        .to raise_error(Ladl::ResolutionError, /base sequence/)
+        .to raise_error(Kaleidl::ResolutionError, /base sequence/)
     end
 
     it "resolves base sequences through the provided lookup" do
-      base = Ladl::NumericSequence.new(format: "roman_upper")
-      derived = Ladl::NumericSequence.new(base_sequence: "X", initial_value: 4)
+      base = Kaleidl::NumericSequence.new(format: "roman_upper")
+      derived = Kaleidl::NumericSequence.new(base_sequence: "X", initial_value: 4)
       value = described_class.value_for(derived, 1, lookup: ->(_n) { base })
       expect(value).to eq("IV")
     end
 
     it "expands bijectively when cycle_length is set" do
-      cycled = Ladl::NumericSequence.new(format: "decimal", cycle_length: 10)
+      cycled = Kaleidl::NumericSequence.new(format: "decimal", cycle_length: 10)
       expect(described_class.value_for(cycled, 1)).to eq("1")
       expect(described_class.value_for(cycled, 10)).to eq("10")
       expect(described_class.value_for(cycled, 11)).to eq("11")
@@ -145,7 +145,7 @@ RSpec.describe Ladl::Sequences do
 
   describe "CharacterSequence expansion rules" do
     let(:yijing) do
-      Ladl::CharacterSequence.new(
+      Kaleidl::CharacterSequence.new(
         characters: %w[元 亨 利 貞],
         expansion_rule: "prepend_prefix",
         expansion_prefix: %w[乾 坤 巽 震],
@@ -165,7 +165,7 @@ RSpec.describe Ladl::Sequences do
     end
 
     it "defaults the prefix to the characters themselves (spreadsheet behavior)" do
-      alpha = Ladl::CharacterSequence.new(
+      alpha = Kaleidl::CharacterSequence.new(
         characters: %w[a b c], expansion_rule: "prepend_prefix"
       )
       expect(described_class.value_for(alpha, 4)).to eq("aa")
@@ -173,7 +173,7 @@ RSpec.describe Ladl::Sequences do
     end
 
     it "doubles characters for the double_character rule" do
-      greek = Ladl::CharacterSequence.new(
+      greek = Kaleidl::CharacterSequence.new(
         characters: %w[α β γ δ ε ζ η θ], expansion_rule: "double_character"
       )
       expect(described_class.value_for(greek, 8)).to eq("θ")
@@ -182,7 +182,7 @@ RSpec.describe Ladl::Sequences do
     end
 
     it "repeats the label character for the repeat_label rule" do
-      repeat = Ladl::CharacterSequence.new(
+      repeat = Kaleidl::CharacterSequence.new(
         characters: %w[a b c], expansion_rule: "repeat_label"
       )
       expect(described_class.value_for(repeat, 4)).to eq("a")
@@ -190,7 +190,7 @@ RSpec.describe Ladl::Sequences do
     end
 
     it "appends a suffix character for the append_suffix rule" do
-      append = Ladl::CharacterSequence.new(
+      append = Kaleidl::CharacterSequence.new(
         characters: %w[元 亨 利 貞], expansion_rule: "append_suffix",
         expansion_prefix: %w[乾 坤]
       )
@@ -199,37 +199,37 @@ RSpec.describe Ladl::Sequences do
     end
 
     it "exhausts with rule none" do
-      fixed = Ladl::CharacterSequence.new(
+      fixed = Kaleidl::CharacterSequence.new(
         characters: %w[a b c], expansion_rule: "none"
       )
       expect { described_class.value_for(fixed, 4) }
-        .to raise_error(Ladl::SequenceExhaustedError)
+        .to raise_error(Kaleidl::SequenceExhaustedError)
     end
 
     it "exhausts without an expansion rule" do
-      fixed = Ladl::CharacterSequence.new(characters: %w[a b c])
+      fixed = Kaleidl::CharacterSequence.new(characters: %w[a b c])
       expect { described_class.value_for(fixed, 5) }
-        .to raise_error(Ladl::SequenceExhaustedError)
+        .to raise_error(Kaleidl::SequenceExhaustedError)
     end
 
     it "raises on an unknown expansion rule" do
-      weird = Ladl::CharacterSequence.new(
+      weird = Kaleidl::CharacterSequence.new(
         characters: %w[a], expansion_rule: "explode"
       )
       expect { described_class.value_for(weird, 2) }
-        .to raise_error(Ladl::Error, /unknown expansion_rule/)
+        .to raise_error(Kaleidl::Error, /unknown expansion_rule/)
     end
   end
 
-  describe Ladl::Sequences::Formatters do
+  describe Kaleidl::Sequences::Formatters do
     it "rejects non-positive numbers" do
       expect { described_class.format("decimal", 0) }
-        .to raise_error(Ladl::Error, /positive/)
+        .to raise_error(Kaleidl::Error, /positive/)
     end
 
     it "rejects unknown formats" do
       expect { described_class.format("klingon", 1) }
-        .to raise_error(Ladl::Error, /unknown labeling format/)
+        .to raise_error(Kaleidl::Error, /unknown labeling format/)
     end
   end
 end

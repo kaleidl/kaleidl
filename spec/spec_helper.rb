@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 $LOAD_PATH.unshift File.expand_path("../lib", __dir__)
-require "ladl"
+require "kaleidl"
 
 # The MN 112-A worked profile instance — spec conformance fixture, not a
 # bundled gem profile (flavor profiles live in the flavor gems and the

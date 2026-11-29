@@ -7,7 +7,7 @@ require "spec_helper"
 # style profile. The profiles are equivalent realizations (MN 112
 # "Label style realizations"); the engine consumes either and must
 # produce the same labels for the same document tree.
-RSpec.describe Ladl::Runtime::Engine, "golden tree under both realizations" do
+RSpec.describe Kaleidl::Runtime::Engine, "golden tree under both realizations" do
   lml_profile_path = File.expand_path(
     "../fixtures/iso_iec_label_style_spec_lml.lml", __dir__,
   )
@@ -16,7 +16,7 @@ RSpec.describe Ladl::Runtime::Engine, "golden tree under both realizations" do
   )
 
   def el(type, id, children = [], context: nil)
-    Ladl::ContentElement.new(id: id, type: type, label_context: context,
+    Kaleidl::ContentElement.new(id: id, type: type, label_context: context,
       children: children)
   end
 
@@ -45,7 +45,7 @@ RSpec.describe Ladl::Runtime::Engine, "golden tree under both realizations" do
   end
 
   def labels(path)
-    described_class.new(Ladl.load_profile(path)).label(tree)
+    described_class.new(Kaleidl.load_profile(path)).label(tree)
       .labels_by_element_id.transform_values { |l| [l.value, l.global_value] }
   end
 

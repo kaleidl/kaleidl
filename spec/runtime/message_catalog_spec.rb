@@ -10,7 +10,7 @@ require "spec_helper"
 # the message catalog for its language, the profile stays unchanged.
 RSpec.describe "Fluent message catalogs" do
   def el(type, id, children = [], context: nil)
-    Ladl::ContentElement.new(id: id, type: type, label_context: context,
+    Kaleidl::ContentElement.new(id: id, type: type, label_context: context,
       children: children)
   end
 
@@ -22,17 +22,17 @@ RSpec.describe "Fluent message catalogs" do
     ], context: "DocumentContext")
   end
 
-  let(:profile) { Ladl.load_profile(LADL_MN112A_PROFILE) }
+  let(:profile) { Kaleidl.load_profile(LADL_MN112A_PROFILE) }
 
   it "renders the English default catalog unchanged" do
-    result = Ladl::Runtime::Engine.new(profile).label(tree)
+    result = Kaleidl::Runtime::Engine.new(profile).label(tree)
     label = result.labels_by_element_id["e1_n1"]
     expect(label.value).to eq("Note 1 to entry")
     expect(label.global_value).to eq("1.1, Note 1 to entry")
   end
 
   it "renders the French catalog message, whose structure embeds the parent" do
-    result = Ladl::Runtime::Engine.new(profile, labels: {
+    result = Kaleidl::Runtime::Engine.new(profile, labels: {
       "note_to_entry" => "Note { $n } à l'article",
       "note_to_entry_xref" => "Note { $n } à l'article { $parent }",
     }).label(tree)
@@ -43,7 +43,7 @@ RSpec.describe "Fluent message catalogs" do
 
   it "resolves plain word messages unchanged" do
     tree = el("document", "doc", [el("clause", "c1")], context: "DocumentContext")
-    result = Ladl::Runtime::Engine.new(profile, labels: {
+    result = Kaleidl::Runtime::Engine.new(profile, labels: {
       "clause" => "Article",
     }).label(tree)
     expect(result.labels_by_element_id["c1"].value).to eq("Article 1")
@@ -52,15 +52,15 @@ RSpec.describe "Fluent message catalogs" do
   it "wraps catalog rendering failures as resolution errors" do
     broken = el("document", "doc", [el("clause", "c1")], context: "DocumentContext")
     expect {
-      Ladl::Runtime::Engine.new(profile, labels: {
+      Kaleidl::Runtime::Engine.new(profile, labels: {
         "clause" => "Article { nowhere_message }",
       }).label(broken)
-    }.to raise_error(Ladl::ResolutionError, /{clause}.*failed to render/)
+    }.to raise_error(Kaleidl::ResolutionError, /{clause}.*failed to render/)
   end
 
   it "renders message references inside catalog messages" do
     tree = el("document", "doc", [el("clause", "c1")], context: "DocumentContext")
-    result = Ladl::Runtime::Engine.new(profile, labels: {
+    result = Kaleidl::Runtime::Engine.new(profile, labels: {
       "clause_word" => "Article",
       "clause" => "{ clause_word }",
     }).label(tree)

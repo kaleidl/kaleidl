@@ -6,7 +6,7 @@ require "spec_helper"
 # Japanese clause style and an RTL Arabic style without code changes.
 RSpec.describe "profiles drive flavor behavior" do
   def el(type, id, children = [], context: nil)
-    Ladl::ContentElement.new(id: id, type: type, label_context: context,
+    Kaleidl::ContentElement.new(id: id, type: type, label_context: context,
       children: children)
   end
 
@@ -43,7 +43,7 @@ RSpec.describe "profiles drive flavor behavior" do
       LML
     end
 
-    let(:profile) { Ladl::ProfileLoader.load_lml(profile_source_with("%pnの%n")) }
+    let(:profile) { Kaleidl::ProfileLoader.load_lml(profile_source_with("%pnの%n")) }
 
     let(:tree) do
       el("document", "doc", [
@@ -60,13 +60,13 @@ RSpec.describe "profiles drive flavor behavior" do
     end
 
     it "renders clause numbers as 第N章" do
-      result = Ladl::Runtime::Engine.new(profile).label(tree)
+      result = Kaleidl::Runtime::Engine.new(profile).label(tree)
       expect(result.local_for(tree.each.find { |e| e.id == "c1" })).to eq("第一章")
       expect(result.local_for(tree.each.find { |e| e.id == "c2" })).to eq("第二章")
     end
 
     it "renders subclause numbers as 二の三 (parent sequence value + の + value)" do
-      result = Ladl::Runtime::Engine.new(profile).label(tree)
+      result = Kaleidl::Runtime::Engine.new(profile).label(tree)
       expect(result.local_for(tree.each.find { |e| e.id == "c2s1" })).to eq("二の一")
       expect(result.local_for(tree.each.find { |e| e.id == "c2s2" })).to eq("二の二")
       expect(result.local_for(tree.each.find { |e| e.id == "c2s3" })).to eq("二の三")
@@ -79,8 +79,8 @@ RSpec.describe "profiles drive flavor behavior" do
       # "第二章の一". The example's %parent usage is a spec inconsistency
       # (flagged for the owner); this assertion pins the definition.
       source = profile_source_with("%parentの%n")
-      alt = Ladl::ProfileLoader.load_lml(source)
-      result = Ladl::Runtime::Engine.new(alt).label(tree)
+      alt = Kaleidl::ProfileLoader.load_lml(source)
+      result = Kaleidl::Runtime::Engine.new(alt).label(tree)
       expect(result.local_for(tree.each.find { |e| e.id == "c2s2" }))
         .to eq("第二章の二")
     end
@@ -88,7 +88,7 @@ RSpec.describe "profiles drive flavor behavior" do
 
   describe "RTL Arabic clause labels (MN 112 RTL example)" do
     let(:profile) do
-      Ladl::ProfileLoader.load_lml(<<~LML)
+      Kaleidl::ProfileLoader.load_lml(<<~LML)
         instance S < LabelStyle {
           name = "Arabic"
           labellers = ["id:arabic_clause_labeller"]
@@ -114,13 +114,13 @@ RSpec.describe "profiles drive flavor behavior" do
     end
 
     it "renders Arabic-script clause numbers right-to-left" do
-      result = Ladl::Runtime::Engine.new(profile).label(tree)
+      result = Kaleidl::Runtime::Engine.new(profile).label(tree)
       clauses = tree.children.map { |c| result.local_for(c) }
       expect(clauses).to eq(["١ قسم", "٢ قسم", "٣ قسم"])
     end
 
     it "carries the rtl direction on the selected template" do
-      result = Ladl::Runtime::Engine.new(profile).label(tree)
+      result = Kaleidl::Runtime::Engine.new(profile).label(tree)
       label = result.label_for(tree.children.first)
       expect(label.value).to eq("١ قسم")
     end
@@ -128,7 +128,7 @@ RSpec.describe "profiles drive flavor behavior" do
 
   describe "custom sequence instances (MN 112 ThreeIncrementArabic example)" do
     let(:profile) do
-      Ladl::ProfileLoader.load_lml(<<~LML)
+      Kaleidl::ProfileLoader.load_lml(<<~LML)
         instance S < LabelStyle {
           name = "Threes"
           labellers = ["id:l"]
@@ -154,7 +154,7 @@ RSpec.describe "profiles drive flavor behavior" do
 
     it "renders 1, 4, 7 through the base sequence" do
       tree = el("document", "doc", [el("clause", "a"), el("clause", "b"), el("clause", "c")], context: "DocumentContext")
-      result = Ladl::Runtime::Engine.new(profile).label(tree)
+      result = Kaleidl::Runtime::Engine.new(profile).label(tree)
       expect(tree.children.map { |c| result.local_for(c) })
         .to eq(["Step ١", "Step ٤", "Step ٧"])
     end
@@ -164,12 +164,12 @@ end
 # MN 112 "Full label style definition of SimpleLabelStyle" worked example.
 RSpec.describe "the MN 112 SimpleLabelStyle worked example" do
   def el(type, id, children = [], context: nil)
-    Ladl::ContentElement.new(id: id, type: type, label_context: context,
+    Kaleidl::ContentElement.new(id: id, type: type, label_context: context,
       children: children)
   end
 
   let(:profile) do
-    Ladl::ProfileLoader.load_lml(<<~LML)
+    Kaleidl::ProfileLoader.load_lml(<<~LML)
       instance SimpleLabelStyle < LabelStyle {
         name = "Simple Label Style"
         labellers = ["id:figure_labeller", "id:clause_labeller", "id:subclause_labeller"]
@@ -244,7 +244,7 @@ RSpec.describe "the MN 112 SimpleLabelStyle worked example" do
     ], context: "DocumentContext")
   end
 
-  subject(:result) { Ladl::Runtime::Engine.new(profile).label(tree) }
+  subject(:result) { Kaleidl::Runtime::Engine.new(profile).label(tree) }
 
   it "labels clauses as Clause N" do
     expect(result.local_for(tree.each.find { |e| e.id == "clause1" })).to eq("Clause 1")

@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-RSpec.describe Ladl::ProfileLoader do
+RSpec.describe Kaleidl::ProfileLoader do
   describe ".load_file with the bundled ISO/IEC profile" do
     subject(:profile) { described_class.load_file(LADL_MN112A_PROFILE) }
 
@@ -94,34 +94,34 @@ RSpec.describe Ladl::ProfileLoader do
       expect(profile.labeller("L1").template.first.pattern).to eq("C %n")
     end
 
-    it "raises Ladl::ParseError when no LabelStyle is present" do
+    it "raises Kaleidl::ParseError when no LabelStyle is present" do
       source = "instance Ctx < LabelContext {\n  name = \"document\"\n}\n"
       expect { described_class.load_lml(source) }
-        .to raise_error(Ladl::ParseError, /no LabelStyle/)
+        .to raise_error(Kaleidl::ParseError, /no LabelStyle/)
     end
 
-    it "raises Ladl::ParseError on an unknown base class" do
-      source = "instance X < NotALadlClass {\n  x = 1\n}\n"
+    it "raises Kaleidl::ParseError on an unknown base class" do
+      source = "instance X < NotAKaleidlClass {\n  x = 1\n}\n"
       expect { described_class.load_lml(source) }
-        .to raise_error(Ladl::ParseError, /unknown base class/)
+        .to raise_error(Kaleidl::ParseError, /unknown base class/)
     end
 
-    it "raises Ladl::ParseError on a base-less instance" do
+    it "raises Kaleidl::ParseError on a base-less instance" do
       source = "instance X {\n  x = 1\n}\n"
       expect { described_class.load_lml(source) }
-        .to raise_error(Ladl::ParseError, /declares no base class/)
+        .to raise_error(Kaleidl::ParseError, /declares no base class/)
     end
 
-    it "raises Ladl::ParseError on duplicate instance names" do
+    it "raises Kaleidl::ParseError on duplicate instance names" do
       source = <<~LML
         instance A < LabelContext { name = "one" }
         instance A < LabelContext { name = "two" }
       LML
       expect { described_class.load_lml(source) }
-        .to raise_error(Ladl::ParseError, /duplicate instance/)
+        .to raise_error(Kaleidl::ParseError, /duplicate instance/)
     end
 
-    it "raises Ladl::ResolutionError when a labeller references an undefined template" do
+    it "raises Kaleidl::ResolutionError when a labeller references an undefined template" do
       source = <<~LML
         instance S < LabelStyle { name = "S" }
         instance L < Labeller {
@@ -132,7 +132,7 @@ RSpec.describe Ladl::ProfileLoader do
         }
       LML
       expect { described_class.load_lml(source) }
-        .to raise_error(Ladl::ResolutionError, /MissingTemplate/)
+        .to raise_error(Kaleidl::ResolutionError, /MissingTemplate/)
     end
 
     it "hydrates inline template objects given in place of references" do
@@ -183,10 +183,10 @@ RSpec.describe Ladl::ProfileLoader do
     end
   end
 
-  describe "Ladl.load_profile with the MN 112-A worked profile" do
+  describe "Kaleidl.load_profile with the MN 112-A worked profile" do
     it "exposes the profile loader at the root module" do
-      expect(Ladl.load_profile(LADL_MN112A_PROFILE)).to be_a(Ladl::Profile)
-      expect(Ladl.load_profile(LADL_MN112A_PROFILE).style.name)
+      expect(Kaleidl.load_profile(LADL_MN112A_PROFILE)).to be_a(Kaleidl::Profile)
+      expect(Kaleidl.load_profile(LADL_MN112A_PROFILE).style.name)
         .to eq("ISO/IEC Label Style")
     end
   end

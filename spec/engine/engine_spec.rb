@@ -2,19 +2,19 @@
 
 require "spec_helper"
 
-RSpec.describe Ladl::Runtime::Engine do
+RSpec.describe Kaleidl::Runtime::Engine do
   # The worked content tree of MN 112 section "Defining a label style",
   # labeled with the MN 112-A ISO/IEC profile.
   # Trees declare their context associations per MN 112: an element
   # with children to be labeled carries the LabelContext that scopes
   # them (label_context:).
   def el(type, id, children = [], context: nil)
-    Ladl::ContentElement.new(id: id, type: type, label_context: context,
+    Kaleidl::ContentElement.new(id: id, type: type, label_context: context,
       children: children)
   end
 
   subject(:result) do
-    Ladl::Runtime::Engine.new(Ladl.load_profile(LADL_MN112A_PROFILE)).label(tree)
+    Kaleidl::Runtime::Engine.new(Kaleidl.load_profile(LADL_MN112A_PROFILE)).label(tree)
   end
 
   let(:locals) { result.labels_by_element_id.transform_values(&:value) }
@@ -278,7 +278,7 @@ RSpec.describe Ladl::Runtime::Engine do
 
   describe "engine construction" do
     it "accepts a resolver as well as a profile" do
-      resolver = Ladl::Runtime::Resolver.new(Ladl.load_profile(LADL_MN112A_PROFILE))
+      resolver = Kaleidl::Runtime::Resolver.new(Kaleidl.load_profile(LADL_MN112A_PROFILE))
       tree = el("document", "doc", [el("clause", "c1")], context: "DocumentContext")
       expect(described_class.new(resolver).label(tree).local_for(
         tree.each.find { |e| e.id == "c1" }
@@ -287,7 +287,7 @@ RSpec.describe Ladl::Runtime::Engine do
 
     it "rejects objects that are not profiles or resolvers" do
       expect { described_class.new("nope") }
-        .to raise_error(Ladl::Error, /Profile or Runtime::Resolver/)
+        .to raise_error(Kaleidl::Error, /Profile or Runtime::Resolver/)
     end
   end
 end

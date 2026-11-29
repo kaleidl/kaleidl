@@ -8,13 +8,13 @@ require "spec_helper"
 # ISO/IEC DIR 2 style instance (MN 112-A).
 RSpec.describe "the YAML realization" do
   let(:lml_profile) do
-    Ladl::ProfileLoader.load_file(
+    Kaleidl::ProfileLoader.load_file(
       File.expand_path("fixtures/iso_iec_label_style_spec_lml.lml", __dir__),
     )
   end
 
   let(:yaml_profile) do
-    Ladl::ProfileLoader.load_file(
+    Kaleidl::ProfileLoader.load_file(
       File.expand_path("fixtures/iso_iec_label_style_spec_yaml.yaml", __dir__),
     )
   end
@@ -43,8 +43,8 @@ RSpec.describe "the YAML realization" do
     expect(lml.keys.size).to be > 40
   end
 
-  it "loads a YAML profile through Ladl.load_profile by extension" do
-    profile = Ladl.load_profile(
+  it "loads a YAML profile through Kaleidl.load_profile by extension" do
+    profile = Kaleidl.load_profile(
       File.expand_path("fixtures/iso_iec_label_style_spec_yaml.yaml", __dir__),
     )
     expect(profile.style.name).to eq(lml_profile.style.name)
@@ -55,41 +55,41 @@ RSpec.describe "the YAML realization" do
     let(:header) { "schema: mn112/1\ninstances:\n" }
 
     def load(text)
-      Ladl::ProfileLoader.load_yaml(text)
+      Kaleidl::ProfileLoader.load_yaml(text)
     end
 
     it "rejects a wrong schema value" do
       expect { load("#{header.sub("mn112/1", "mn112/2")}- name: A\n  type: LabelStyle\n  properties: {}\n") }
-        .to raise_error(Ladl::ParseError, /schema/)
+        .to raise_error(Kaleidl::ParseError, /schema/)
     end
 
     it "rejects an instance with unknown keys" do
       expect { load("#{header}- name: A\n  type: LabelStyle\n  extra: 1\n  properties: {}\n") }
-        .to raise_error(Ladl::ParseError, /exactly the keys/)
+        .to raise_error(Kaleidl::ParseError, /exactly the keys/)
     end
 
     it "rejects an instance realizing an unknown model" do
       expect { load("#{header}- name: A\n  type: NotAModel\n  properties: {}\n") }
-        .to raise_error(Ladl::ParseError, /unknown model/)
+        .to raise_error(Kaleidl::ParseError, /unknown model/)
     end
 
     it "rejects duplicate instance names" do
       text = header + "- name: A\n  type: LabelStyle\n  properties: {}\n" \
                       "- name: A\n  type: LabelContext\n  properties: {}\n"
-      expect { load(text) }.to raise_error(Ladl::ParseError, /duplicate instance name/)
+      expect { load(text) }.to raise_error(Kaleidl::ParseError, /duplicate instance name/)
     end
 
     it "rejects a ref mapping with extra keys or a non-string value" do
       text = "#{header}- name: A\n  type: LabelStyle\n  properties: {x: {ref: B, extra: 1}}\n"
-      expect { load(text) }.to raise_error(Ladl::ParseError, /ref mapping/)
+      expect { load(text) }.to raise_error(Kaleidl::ParseError, /ref mapping/)
 
       text = "#{header}- name: A\n  type: LabelStyle\n  properties: {x: {ref: 3}}\n"
-      expect { load(text) }.to raise_error(Ladl::ParseError, /not a string/)
+      expect { load(text) }.to raise_error(Kaleidl::ParseError, /not a string/)
     end
 
     it "rejects a reference that resolves to nothing" do
       text = "#{header}- name: A\n  type: LabelStyle\n  properties: {labellers: [{ref: Nowhere}]}\n"
-      expect { load(text) }.to raise_error(Ladl::ResolutionError, /Nowhere/)
+      expect { load(text) }.to raise_error(Kaleidl::ResolutionError, /Nowhere/)
     end
 
     it "resolves a reference to a built-in sequence" do
@@ -102,12 +102,12 @@ RSpec.describe "the YAML realization" do
     it "rejects YAML aliases" do
       text = header + "- name: A\n  type: LabelStyle\n  properties: &a {}\n" \
                       "- name: B\n  type: LabelContext\n  properties: *a\n"
-      expect { load(text) }.to raise_error(Ladl::ParseError, /alias/i)
+      expect { load(text) }.to raise_error(Kaleidl::ParseError, /alias/i)
     end
 
     it "rejects repeated mapping keys" do
       text = "#{header}- name: A\n  type: LabelStyle\n  properties: {}\n  properties: {}\n"
-      expect { load(text) }.to raise_error(Ladl::ParseError, /repeated mapping keys/)
+      expect { load(text) }.to raise_error(Kaleidl::ParseError, /repeated mapping keys/)
     end
   end
 end

@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-RSpec.describe Ladl::Lml::Parser do
+RSpec.describe Kaleidl::Lml::Parser do
   # lutaml-lml spells inheritance as a body statement (`isa Base;` with
   # an optionally quoted instance name); MN 112 spells it `instance
   # Foo < Bar`. Both must load to the same profile.
@@ -41,7 +41,7 @@ RSpec.describe Ladl::Lml::Parser do
   end
 
   def load(text)
-    Ladl::ProfileLoader.load_lml(text)
+    Kaleidl::ProfileLoader.load_lml(text)
   end
 
   it "parses the MN 112 `< Base` spelling" do
@@ -55,10 +55,10 @@ RSpec.describe Ladl::Lml::Parser do
   it "produces equivalent profiles from both spellings" do
     a = load(mn112_syntax)
     b = load(lml_syntax)
-    tree = Ladl::ContentElement.new(id: "doc", type: "document", label_context: "DocumentContext",
-      children: [Ladl::ContentElement.new(id: "c1", type: "clause")])
-    ra = Ladl::Runtime::Engine.new(a).label(tree)
-    rb = Ladl::Runtime::Engine.new(b).label(tree)
+    tree = Kaleidl::ContentElement.new(id: "doc", type: "document", label_context: "DocumentContext",
+      children: [Kaleidl::ContentElement.new(id: "c1", type: "clause")])
+    ra = Kaleidl::Runtime::Engine.new(a).label(tree)
+    rb = Kaleidl::Runtime::Engine.new(b).label(tree)
     expect(ra.labels_by_element_id["c1"].value).to eq("Clause 1")
     expect(rb.labels_by_element_id["c1"].value).to eq("Clause 1")
   end

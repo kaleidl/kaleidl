@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-RSpec.describe Ladl::Lml::Parser do
+RSpec.describe Kaleidl::Lml::Parser do
   subject(:document) { described_class.parse(source) }
 
   context "with a minimal instance" do
@@ -158,18 +158,18 @@ RSpec.describe Ladl::Lml::Parser do
   end
 
   context "with malformed input" do
-    it "raises Ladl::ParseError on a missing brace" do
+    it "raises Kaleidl::ParseError on a missing brace" do
       expect { described_class.parse("instance Foo < Bar {\n  x = 1\n") }
-        .to raise_error(Ladl::ParseError)
+        .to raise_error(Kaleidl::ParseError)
     end
 
-    it "raises Ladl::ParseError on stray characters" do
-      expect { described_class.parse("$$$") }.to raise_error(Ladl::ParseError)
+    it "raises Kaleidl::ParseError on stray characters" do
+      expect { described_class.parse("$$$") }.to raise_error(Kaleidl::ParseError)
     end
 
-    it "raises Ladl::ParseError on an unterminated string" do
+    it "raises Kaleidl::ParseError on an unterminated string" do
       expect { described_class.parse(%{instance Foo < Bar {\n  x = "open\n}\n}) }
-        .to raise_error(Ladl::ParseError)
+        .to raise_error(Kaleidl::ParseError)
     end
   end
 end

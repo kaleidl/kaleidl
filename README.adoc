@@ -1,4 +1,4 @@
-= ladl: the Label Auto-assignment Definition Language engine
+= kaleidl: the Label Auto-assignment Definition Language engine
 
 LADL — the Label Auto-assignment Definition Language — is a declarative
 modeling language for automatic label assignment (numbering, figure and
@@ -12,30 +12,30 @@ The engine is shared; flavor behavior comes entirely from profiles. The
 engine ships NO bundled profiles: each flavor profile lives in its
 flavor gem and each taste profile in metanorma-taste (per the release
 plan, one LADL profile extraction per flavor gem / per taste), loaded
-through `Ladl.load_profile`. The MN 112-A worked profile instance from
+through `Kaleidl.load_profile`. The MN 112-A worked profile instance from
 the specification is kept as the conformance fixture
 (`spec/fixtures/iso_iec_label_style.lml`).
 
 == Installation
 
-    gem install ladl
+    gem install kaleidl
 
 == Usage
 
 [source,ruby]
 ----
-require "ladl"
+require "kaleidl"
 
-profile = Ladl.iso_iec_profile
-tree = Ladl::ContentElement.new(id: "doc", type: "document",
+profile = Kaleidl.iso_iec_profile
+tree = Kaleidl::ContentElement.new(id: "doc", type: "document",
   children: [
-    Ladl::ContentElement.new(id: "c1", type: "clause"),
-    Ladl::ContentElement.new(id: "ax1", type: "annex", children: [
-      Ladl::ContentElement.new(id: "ax1s1", type: "clause"),
+    Kaleidl::ContentElement.new(id: "c1", type: "clause"),
+    Kaleidl::ContentElement.new(id: "ax1", type: "annex", children: [
+      Kaleidl::ContentElement.new(id: "ax1s1", type: "clause"),
     ]),
   ])
 
-result = Ladl::Runtime::Engine.new(profile).label(tree)
+result = Kaleidl::Runtime::Engine.new(profile).label(tree)
 result.local_for(tree.children.first)   # => "Clause 1"
 result.global_for(tree.children.first)  # => "Clause 1"
 result.local_for(tree.children.last.children.first) # => "A.1"
@@ -45,15 +45,15 @@ Load a custom profile written in the MN 112 `.lml` instance syntax:
 
 [source,ruby]
 ----
-profile = Ladl.load_profile("my_flavor.lml")
+profile = Kaleidl.load_profile("my_flavor.lml")
 ----
 
 Adapt a metanorma-document presentation tree:
 
 [source,ruby]
 ----
-content = Ladl::Adapters::MetanormaDocument.wrap(mn_document_root)
-result = Ladl::Runtime::Engine.new(profile).label(content)
+content = Kaleidl::Adapters::MetanormaDocument.wrap(mn_document_root)
+result = Kaleidl::Runtime::Engine.new(profile).label(content)
 ----
 
 == Architecture
@@ -65,17 +65,17 @@ LADL models labeling over three object trees (MN 112 "Architecture"):
 | Tree | Model | Role
 
 | Content tree
-| `Ladl::ContentElement`
+| `Kaleidl::ContentElement`
 | The elements being labeled. Provided by the host (a metanorma-document
 presentation tree wrapped by the adapter, or any duck-typed tree).
 
 | Context tree
-| `Ladl::LabelContext`
+| `Kaleidl::LabelContext`
 | Label contexts that scope labeller counters (document, clause, annex,
 list), linked by `parent`.
 
 | Labeller tree
-| `Ladl::Labeller`
+| `Kaleidl::Labeller`
 | Hierarchical labellers bound to contexts, linked by `parent`; each
 carries a sequence and local/global label templates.
 |===
@@ -83,16 +83,16 @@ carries a sequence and local/global label templates.
 .Profile loading
 [cols="1,3"]
 |===
-| `Ladl::Lml::Parser`
+| `Kaleidl::Lml::Parser`
 | Parses the `.lml` instance syntax (comments, attribute assignments,
 lists, nested `{ }` maps, `definition` free-text blocks).
 
-| `Ladl::ProfileLoader`
+| `Kaleidl::ProfileLoader`
 | Groups parsed instances by base class and hydrates them into the typed
 profile models through lutaml-model mappings (`Model.from_hash`); no
 hand-written serialization anywhere.
 
-| `Ladl::Profile`
+| `Kaleidl::Profile`
 | The loaded style plus instance tables (labellers, contexts, templates,
 sequences).
 |===
@@ -100,28 +100,28 @@ sequences).
 .Runtime
 [cols="1,3"]
 |===
-| `Ladl::Runtime::Resolver`
+| `Kaleidl::Runtime::Resolver`
 | Wires profile references into indexes: labellers by context instance
 and element type, context instances by name and parent, sequence
 resolution against the registry and profile-defined sequences, and
 labeller-tree ancestry for `%pn`.
 
-| `Ladl::Runtime::Engine`
+| `Kaleidl::Runtime::Engine`
 | The labeling run: walks the content tree depth-first, instantiates
 label context instances, resolves each element's labeller, increments
 counters scoped by context instance and parent element, selects label
 templates by condition, and renders patterns. The walk plans and counts
 first, then renders, so conditional templates see final sibling counts.
 
-| `Ladl::Runtime::Renderer`
+| `Kaleidl::Runtime::Renderer`
 | String interpolation of `%n`, `%pn`, `%parent` and `%self`.
 
-| `Ladl::Runtime::Result`
-| The output: a `Ladl::Label` per labeled element, lookup by element
+| `Kaleidl::Runtime::Result`
+| The output: a `Kaleidl::Label` per labeled element, lookup by element
 identity, with local and global label strings, hierarchical paths,
 sequence values and positions.
 
-| `Ladl::Sequences`
+| `Kaleidl::Sequences`
 | The default sequences MN 112 requires of a compliant runtime (decimal,
 Roman, alphabetic, Cyrillic, Greek, Chinese, Japanese, Korean, Arabic,
 Hebrew) plus the expansion rules and arithmetic for profile-defined
@@ -134,22 +134,22 @@ sequence instances.
 |===
 | MN 112 concept | Class / module
 
-| Label | `Ladl::Label`
-| Labeller | `Ladl::Labeller`
-| Sequence | `Ladl::NumericSequence`, `Ladl::CharacterSequence`
-| Labeling format | `Ladl::Sequences::Formatters`
-| Label context | `Ladl::LabelContext`
-| Label context condition | `Ladl::LabelContextCondition`
-| Label template | `Ladl::LabelTemplate`
-| Label style | `Ladl::LabelStyle` (loaded into `Ladl::Profile`)
-| ContentElement | `Ladl::ContentElement`
-| String interpolation | `Ladl::Runtime::Renderer`
-| Runtime requirements (MN 112 "Runtime") | `Ladl::Runtime::Engine`
-| Default sequences | `Ladl::Sequences::Registry`
-| Value for position | `Ladl::Sequences.value_for`,
+| Label | `Kaleidl::Label`
+| Labeller | `Kaleidl::Labeller`
+| Sequence | `Kaleidl::NumericSequence`, `Kaleidl::CharacterSequence`
+| Labeling format | `Kaleidl::Sequences::Formatters`
+| Label context | `Kaleidl::LabelContext`
+| Label context condition | `Kaleidl::LabelContextCondition`
+| Label template | `Kaleidl::LabelTemplate`
+| Label style | `Kaleidl::LabelStyle` (loaded into `Kaleidl::Profile`)
+| ContentElement | `Kaleidl::ContentElement`
+| String interpolation | `Kaleidl::Runtime::Renderer`
+| Runtime requirements (MN 112 "Runtime") | `Kaleidl::Runtime::Engine`
+| Default sequences | `Kaleidl::Sequences::Registry`
+| Value for position | `Kaleidl::Sequences.value_for`,
 `Sequence#value_for_position`
-| Algorithm to resolve the label | `Ladl::Runtime::Engine`
-| Instance model examples (MN 112-A) | `lib/ladl/profiles/iso_iec_label_style.lml`
+| Algorithm to resolve the label | `Kaleidl::Runtime::Engine`
+| Instance model examples (MN 112-A) | `lib/kaleidl/profiles/iso_iec_label_style.lml`
 |===
 
 == Engine behavior notes

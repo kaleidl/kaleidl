@@ -4,12 +4,12 @@ require "spec_helper"
 
 RSpec.describe "conditional label templates (MN 112 LabelContextCondition)" do
   def el(type, id, children = [], context: nil)
-    Ladl::ContentElement.new(id: id, type: type, label_context: context,
+    Kaleidl::ContentElement.new(id: id, type: type, label_context: context,
       children: children)
   end
 
   def note_profile
-    Ladl.load_profile(LADL_MN112A_PROFILE)
+    Kaleidl.load_profile(LADL_MN112A_PROFILE)
   end
 
   it "uses the numbered template when the context has more than one note" do
@@ -17,7 +17,7 @@ RSpec.describe "conditional label templates (MN 112 LabelContextCondition)" do
       el("clause", "c1", [el("note", "n1"), el("note", "n2")],
         context: "ClauseContext"),
     ], context: "DocumentContext")
-    result = Ladl::Runtime::Engine.new(note_profile).label(tree)
+    result = Kaleidl::Runtime::Engine.new(note_profile).label(tree)
     expect(result.local_for(tree.each.find { |e| e.id == "n1" })).to eq("NOTE 1")
     expect(result.local_for(tree.each.find { |e| e.id == "n2" })).to eq("NOTE 2")
   end
@@ -26,7 +26,7 @@ RSpec.describe "conditional label templates (MN 112 LabelContextCondition)" do
     tree = el("document", "doc", [
       el("clause", "c1", [el("note", "n1")], context: "ClauseContext"),
     ], context: "DocumentContext")
-    result = Ladl::Runtime::Engine.new(note_profile).label(tree)
+    result = Kaleidl::Runtime::Engine.new(note_profile).label(tree)
     expect(result.local_for(tree.each.find { |e| e.id == "n1" })).to eq("NOTE")
   end
 
@@ -36,7 +36,7 @@ RSpec.describe "conditional label templates (MN 112 LabelContextCondition)" do
       el("clause", "c2", [el("example", "e2"), el("example", "e3")],
         context: "ClauseContext"),
     ], context: "DocumentContext")
-    result = Ladl::Runtime::Engine.new(note_profile).label(tree)
+    result = Kaleidl::Runtime::Engine.new(note_profile).label(tree)
     expect(result.local_for(tree.each.find { |e| e.id == "e1" })).to eq("EXAMPLE")
     expect(result.local_for(tree.each.find { |e| e.id == "e2" })).to eq("EXAMPLE 1")
     expect(result.local_for(tree.each.find { |e| e.id == "e3" })).to eq("EXAMPLE 2")
@@ -67,9 +67,9 @@ RSpec.describe "conditional label templates (MN 112 LabelContextCondition)" do
         template = [Tgt, Teq]
       }
     LML
-    profile = Ladl::ProfileLoader.load_lml(source)
+    profile = Kaleidl::ProfileLoader.load_lml(source)
     tree = el("document", "doc", [el("note", "x1"), el("note", "x2")], context: "DocumentContext")
-    result = Ladl::Runtime::Engine.new(profile).label(tree)
+    result = Kaleidl::Runtime::Engine.new(profile).label(tree)
     # both conditions match at count 2; the first (GT) wins
     expect(result.local_for(tree.each.find { |e| e.id == "x1" })).to eq("GT 1")
   end
@@ -95,9 +95,9 @@ RSpec.describe "conditional label templates (MN 112 LabelContextCondition)" do
         template = Teq
       }
     LML
-    profile = Ladl::ProfileLoader.load_lml(source)
+    profile = Kaleidl::ProfileLoader.load_lml(source)
     tree = el("document", "doc", [el("note", "x1")], context: "DocumentContext")
-    result = Ladl::Runtime::Engine.new(profile).label(tree)
+    result = Kaleidl::Runtime::Engine.new(profile).label(tree)
     expect(result.local_for(tree.each.find { |e| e.id == "x1" })).to eq("EQ 1")
   end
 
@@ -116,9 +116,9 @@ RSpec.describe "conditional label templates (MN 112 LabelContextCondition)" do
         type = "note"
       }
     LML
-    profile = Ladl::ProfileLoader.load_lml(source)
+    profile = Kaleidl::ProfileLoader.load_lml(source)
     tree = el("document", "doc", [el("note", "x1")], context: "DocumentContext")
-    expect { Ladl::Runtime::Engine.new(profile).label(tree) }
-      .to raise_error(Ladl::ResolutionError, /no label template/)
+    expect { Kaleidl::Runtime::Engine.new(profile).label(tree) }
+      .to raise_error(Kaleidl::ResolutionError, /no label template/)
   end
 end

@@ -3,7 +3,7 @@
 require "spec_helper"
 
 RSpec.describe "LADL core models" do
-  describe Ladl::LabelStyle do
+  describe Kaleidl::LabelStyle do
     it "round-trips through the hash mapping" do
       style = described_class.from_hash(
         "name" => "Simple",
@@ -21,7 +21,7 @@ RSpec.describe "LADL core models" do
     end
   end
 
-  describe Ladl::LabelContext do
+  describe Kaleidl::LabelContext do
     it "carries the context tree links" do
       context = described_class.from_hash(
         "name" => "clause", "parent" => "DocumentContext"
@@ -32,7 +32,7 @@ RSpec.describe "LADL core models" do
     end
   end
 
-  describe Ladl::LabelTemplate do
+  describe Kaleidl::LabelTemplate do
     it "defaults direction to ltr" do
       template = described_class.new(pattern: "Figure %n")
       expect(template.direction).to eq("ltr")
@@ -48,14 +48,14 @@ RSpec.describe "LADL core models" do
       unconditional = described_class.new(pattern: "NOTE")
       conditional = described_class.new(
         pattern: "NOTE %n",
-        condition: Ladl::LabelContextCondition.new(type: "element_count_gt", threshold: 1)
+        condition: Kaleidl::LabelContextCondition.new(type: "element_count_gt", threshold: 1)
       )
       expect(unconditional).not_to be_conditional
       expect(conditional).to be_conditional
     end
   end
 
-  describe Ladl::LabelContextCondition do
+  describe Kaleidl::LabelContextCondition do
     it "evaluates element_count_gt" do
       condition = described_class.new(type: "element_count_gt", threshold: 1)
       expect(condition.evaluate(1)).to be(false)
@@ -76,7 +76,7 @@ RSpec.describe "LADL core models" do
 
     it "raises on unknown condition types" do
       condition = described_class.new(type: "element_count_gte", threshold: 1)
-      expect { condition.evaluate(1) }.to raise_error(Ladl::Error, /unknown/)
+      expect { condition.evaluate(1) }.to raise_error(Kaleidl::Error, /unknown/)
     end
 
     it "round-trips through the hash mapping" do
@@ -87,7 +87,7 @@ RSpec.describe "LADL core models" do
     end
   end
 
-  describe Ladl::NumericSequence do
+  describe Kaleidl::NumericSequence do
     it "defaults initial_value and increment per MN 112" do
       sequence = described_class.new
       expect(sequence.initial_value).to eq(1)
@@ -108,7 +108,7 @@ RSpec.describe "LADL core models" do
     end
   end
 
-  describe Ladl::CharacterSequence do
+  describe Kaleidl::CharacterSequence do
     it "carries characters and expansion configuration" do
       sequence = described_class.from_hash(
         "characters" => %w[元 亨], "expansion_rule" => "prepend_prefix"
@@ -118,7 +118,7 @@ RSpec.describe "LADL core models" do
     end
   end
 
-  describe Ladl::ContentElement do
+  describe Kaleidl::ContentElement do
     it "builds the content tree" do
       child = described_class.new(id: "c1", type: "clause")
       root = described_class.new(id: "doc", type: "document")
@@ -139,7 +139,7 @@ RSpec.describe "LADL core models" do
     end
   end
 
-  describe Ladl::Label do
+  describe Kaleidl::Label do
     it "carries the label value and content element reference" do
       label = described_class.new(value: "Figure 1", content_element: "f1")
       expect(label.value).to eq("Figure 1")
@@ -147,7 +147,7 @@ RSpec.describe "LADL core models" do
     end
 
     it "keeps the runtime element out of serialization" do
-      element = Ladl::ContentElement.new(id: "f1", type: "figure")
+      element = Kaleidl::ContentElement.new(id: "f1", type: "figure")
       label = described_class.new(value: "Figure 1")
       label.element = element
       expect(label.element).to eq(element)

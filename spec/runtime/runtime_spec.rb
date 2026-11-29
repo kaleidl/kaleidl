@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-RSpec.describe Ladl::Runtime::Renderer do
+RSpec.describe Kaleidl::Runtime::Renderer do
   it "substitutes %n with the labeller value" do
     expect(described_class.render("Figure %n", n: "1")).to eq("Figure 1")
   end
@@ -40,7 +40,7 @@ RSpec.describe Ladl::Runtime::Renderer do
 
   it "raises when %pn is used without a parent labeller" do
     expect { described_class.render("%pn.%n", n: "1") }
-      .to raise_error(Ladl::ResolutionError, /no parent labeller/)
+      .to raise_error(Kaleidl::ResolutionError, /no parent labeller/)
   end
 
   it "resolves {key} tokens through the labels dictionary" do
@@ -55,12 +55,12 @@ RSpec.describe Ladl::Runtime::Renderer do
 
   it "raises on keys absent from both the dictionary and the defaults" do
     expect { described_class.render("{willnever} %n", n: "1", labels: {}) }
-      .to raise_error(Ladl::ResolutionError, /willnever/)
+      .to raise_error(Kaleidl::ResolutionError, /willnever/)
   end
 end
 
-RSpec.describe Ladl::Runtime::Resolver do
-  let(:profile) { Ladl.load_profile(LADL_MN112A_PROFILE) }
+RSpec.describe Kaleidl::Runtime::Resolver do
+  let(:profile) { Kaleidl.load_profile(LADL_MN112A_PROFILE) }
   let(:resolver) { described_class.new(profile) }
 
   it "resolves labellers by context instance and element type" do
@@ -107,7 +107,7 @@ RSpec.describe Ladl::Runtime::Resolver do
 
   it "raises on undefined sequences" do
     expect { resolver.sequence_value("Bogus", 1) }
-      .to raise_error(Ladl::ResolutionError, /undefined sequence/)
+      .to raise_error(Kaleidl::ResolutionError, /undefined sequence/)
   end
 
   it "computes the self-inclusive ancestor chain of a labeller" do
@@ -120,25 +120,25 @@ RSpec.describe Ladl::Runtime::Resolver do
   end
 
   it "raises on style references to undefined instances" do
-    broken = Ladl::Profile.new(
-      style: Ladl::LabelStyle.from_hash(
+    broken = Kaleidl::Profile.new(
+      style: Kaleidl::LabelStyle.from_hash(
         "name" => "Broken", "contexts" => ["NowhereContext"]
       )
     )
     expect { described_class.new(broken) }
-      .to raise_error(Ladl::ResolutionError, /NowhereContext/)
+      .to raise_error(Kaleidl::ResolutionError, /NowhereContext/)
   end
 end
 
-RSpec.describe Ladl::Runtime::Result do
+RSpec.describe Kaleidl::Runtime::Result do
   it "looks labels up by element identity" do
-    e1 = Ladl::ContentElement.new(id: "e1", type: "clause")
-    e2 = Ladl::ContentElement.new(id: "e2", type: "figure")
-    label1 = Ladl::Label.new(value: "Clause 1")
+    e1 = Kaleidl::ContentElement.new(id: "e1", type: "clause")
+    e2 = Kaleidl::ContentElement.new(id: "e2", type: "figure")
+    label1 = Kaleidl::Label.new(value: "Clause 1")
     label1.element = e1
-    label2 = Ladl::Label.new(value: "Figure 1")
+    label2 = Kaleidl::Label.new(value: "Figure 1")
     label2.element = e2
-    result = Ladl::Runtime::Result.new
+    result = Kaleidl::Runtime::Result.new
     result.add(label1)
     result.add(label2)
     expect(result.size).to eq(2)
@@ -152,7 +152,7 @@ end
 
 RSpec.describe "multilingual label vocabulary (end to end)" do
   def el(type, id, children = [], context: nil)
-    Ladl::ContentElement.new(id: id, type: type, label_context: context,
+    Kaleidl::ContentElement.new(id: id, type: type, label_context: context,
       children: children)
   end
 
@@ -164,7 +164,7 @@ RSpec.describe "multilingual label vocabulary (end to end)" do
   end
 
   it "resolves {key} tokens through the labels dictionary" do
-    result = Ladl::Runtime::Engine.new(Ladl.load_profile(LADL_MN112A_PROFILE), labels: {
+    result = Kaleidl::Runtime::Engine.new(Kaleidl.load_profile(LADL_MN112A_PROFILE), labels: {
       "clause" => "Article", "annex" => "Annexe", "figure" => "Figure",
       "note" => "Note",
     }).label(tree)
@@ -174,7 +174,7 @@ RSpec.describe "multilingual label vocabulary (end to end)" do
   end
 
   it "falls back to the English default vocabulary" do
-    result = Ladl::Runtime::Engine.new(Ladl.load_profile(LADL_MN112A_PROFILE)).label(tree)
+    result = Kaleidl::Runtime::Engine.new(Kaleidl.load_profile(LADL_MN112A_PROFILE)).label(tree)
     by_id = result.labels_by_element_id
     expect(by_id["c1"].value).to eq("Clause 1")
     expect(by_id["a1"].value).to eq("Annex A")
