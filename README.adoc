@@ -26,35 +26,38 @@ the specification is kept as the conformance fixture
 ----
 require "kaleidl"
 
-profile = Kaleidl.iso_iec_profile
+profile = Kaleidl.load_profile("spec/fixtures/iso_iec_label_style.lml")
 tree = Kaleidl::ContentElement.new(id: "doc", type: "document",
+  label_context: "DocumentContext",
   children: [
     Kaleidl::ContentElement.new(id: "c1", type: "clause"),
-    Kaleidl::ContentElement.new(id: "ax1", type: "annex", children: [
-      Kaleidl::ContentElement.new(id: "ax1s1", type: "clause"),
-    ]),
+    Kaleidl::ContentElement.new(id: "ax1", type: "annex",
+      label_context: "AnnexContext",
+      children: [
+        Kaleidl::ContentElement.new(id: "ax1s1", type: "clause"),
+      ]),
   ])
 
 result = Kaleidl::Runtime::Engine.new(profile).label(tree)
-result.local_for(tree.children.first)   # => "Clause 1"
-result.global_for(tree.children.first)  # => "Clause 1"
-result.local_for(tree.children.last.children.first) # => "A.1"
+by = result.labels_by_element_id
+by["c1"].value     # => "Clause 1"
+by["ax1"].value    # => "Annex A"
+by["ax1s1"].value  # => "A.1"
 ----
 
-Load a custom profile written in the MN 112 `.lml` instance syntax:
+Load a custom profile written in the MN 112 `.lml` instance syntax (or
+its YAML realization):
 
 [source,ruby]
 ----
 profile = Kaleidl.load_profile("my_flavor.lml")
 ----
 
-Adapt a metanorma-document presentation tree:
-
-[source,ruby]
-----
-content = Kaleidl::Adapters::MetanormaDocument.wrap(mn_document_root)
-result = Kaleidl::Runtime::Engine.new(profile).label(content)
-----
+The host declares where each labeling scope begins: an element carrying
+`label_context` associates its subtree with a profile context, and
+descendants inherit the nearest declaration. The same element type
+labels differently under different contexts — the clause inside the
+annex above is A.1, not Clause 2.
 
 == Architecture
 
