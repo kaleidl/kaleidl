@@ -9,3 +9,4 @@
 /Gemfile.lock.bak
 *.gem
 .DS_Store
+/bench/rs/target/

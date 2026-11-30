@@ -1,0 +1,18 @@
+[package]
+name = "kaleidl-bench"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# The Rust leg of the kaleidl labeling bench (see ../README.md).
+#
+# The engine dep points at the kaleidl-rs checkout in the standard org
+# clone layout (kaleidl, kaleidl-rs, kaleidl-py and kaleidl-ts checked
+# out side by side); the committed bench never publishes.
+[dependencies]
+kaleidl = { path = "../../../kaleidl-rs" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+debug = false
