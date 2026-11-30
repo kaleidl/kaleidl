@@ -282,6 +282,28 @@ every default sequence, the core models, the resolver, the renderer,
 the engine algorithm (counter scoping, `%pn` resolution, conditional
 templates) and the metanorma-document adapter.
 
+== Testsuite
+
+The cross-runtime conformance vectors for the kaleidl fleet are
+published as the [kaleidl/kaleidl-testsuite](https://github.com/kaleidl/kaleidl-testsuite)
+repository; the runtime ports (kaleidl-py, kaleidl-rs, kaleidl-ts)
+vendor the vectors at a pinned tag of that repository and their CI
+diffs the vendored copy against it. This monorepo stays the generating
+reference: it keeps its own working fixtures (the MN 112-A conformance
+fixture at `spec/fixtures/iso_iec_label_style.lml` is the SSOT source
+of the testsuite's `mn112a-label-style` profile), and the published
+snapshot is refreshed from here.
+
+    bundle exec sh tools/sync_testsuite.sh <testsuite-checkout>
+
+The sync script copies the SSOT fixture into the checkout, verifies
+every LML/YAML profile pair derives identical instance data
+(`tools/check_realization.rb` from the testsuite), and regenerates the
+expected labels maps from this reference (`tools/gen_vectors.rb`). Any
+diff left in the checkout afterwards is the snapshot delta to commit
+and publish as the next tagged version; a clean run proves the
+published snapshot still matches this reference byte-for-byte.
+
 == License
 
 The gem is available as open source under the terms of the MIT license.
