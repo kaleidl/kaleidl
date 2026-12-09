@@ -43,6 +43,10 @@ below are its release notes, then the work on main after the tag.
   fixtures, byte-stable and idempotent; the two lutaml-model gaps it
   pins (lutaml/lutaml-model#1401, lutaml/lutaml-model#1402) stay as
   pending examples (#35).
+- GB 2020 and JIS 2019 DocumentStyle labeling instances as conformance
+  fixtures (LML + YAML realizations) with byte-exact engine walks —
+  GB/T 1.1—2020 9.10.2/9.11.2 per-clause example/note restart among
+  them; pure profile data, no engine changes (#34, #37).
 
 ## [0.1.6] - 2026-11-29
 
