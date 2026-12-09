@@ -1,0 +1,171 @@
+# Changelog
+
+Notable changes to the kaleidl gem, newest first. The gem was published
+as `ladl` from v0.1.0 through v0.1.5; at v0.1.6 it is renamed `kaleidl`
+— LADL stays the name of the language it implements — and the version
+line continues unbroken.
+
+## [Unreleased]
+
+0.1.7 is committed (`lib/kaleidl/version.rb`, tag `v0.1.7`) but
+unreleased — no GitHub release has been published for it. The entries
+below are its release notes, then the work on main after the tag.
+
+### 0.1.7
+
+#### Added
+
+- Cross-runtime labeling benchmark: one identical workload across the
+  four engines (ruby, rs, py, ts), gated on byte-identical label maps
+  and per-engine YAML/LML realization parity.
+- The testsuite sync flow under `tools/`: kaleidl-testsuite is the
+  consumable snapshot of the suite's vectors and profiles.
+
+#### Changed
+
+- README usage examples use the real entry points (`load_profile`,
+  `label_context`, `labels_by_element_id`); the old examples predate
+  the MN 112 evaluator and referenced the deleted Adapters namespace.
+- The default sequence registry is memoized: the fifteen sequences are
+  pure position formatters, and rebuilding them per lookup cost ~89% of
+  `Engine#label` wall time (130.9 ms to 14.6 ms on the 455-element
+  benchmark tree).
+
+### Since v0.1.7 (main)
+
+#### Added
+
+- README sequence zoo: the registry's fifteen built-ins (kind, value
+  space, vector coverage), the instance knobs and growth rules, the
+  coverage gaps, and the spec-space candidates (#35).
+- Realization round-trip spec: `to_lml`/`from_lml` plus
+  `to_yaml`/`from_yaml` over every profile instance of the three
+  fixtures, byte-stable and idempotent; the two lutaml-model gaps it
+  pins (lutaml/lutaml-model#1401, lutaml/lutaml-model#1402) stay as
+  pending examples (#35).
+
+## [0.1.6] - 2026-11-29
+
+### Changed
+
+- The gem is renamed `kaleidl` (module `Kaleidl`); the label
+  auto-assignment language it implements stays LADL.
+
+## [0.1.5] - 2026-11-29
+
+### Added
+
+- Label catalogs are Fluent messages resolved by fluent-min: catalog
+  values carry `{ $n }`, `{ $pn }`, `{ $parent }` and `{ $self }`
+  placeables bound from the labeller bindings, and messages may
+  reference one another. Language selection is catalog selection, so
+  one scheme per flavor renders in every language with zero
+  duplication.
+
+### Changed
+
+- The dependency is `rhoella ~> 0.1` resolved from rubygems.org,
+  replacing the interim git pin (fluent-min is renamed rhoella).
+
+### Fixed
+
+- Catalog values referencing unknown messages stay a profile error.
+
+## [0.1.4] - 2026-11-28
+
+### Added
+
+- The ISO/IEC fixture labels the Directives Part 2 categories no
+  profile bound: notes to figures and tables with per-figure/table
+  restart, notes to terminological entries always numbered even when
+  single, document-sequential footnotes, numbered bibliography entries,
+  and Introduction subclauses numbered 0.1, 0.2. The note-to-entry term
+  word is its own vocabulary key, distinct from the text note NOTE.
+
+## [0.1.3] - 2026-11-27
+
+### Added
+
+- Golden-tree parity spec: the MN 112 golden document labels
+  identically under the LML and YAML realizations, with spot pins for
+  the clause and annex schemes and the unnumbered lone NOTE.
+
+### Changed
+
+- ISO reference form per the ISO rule: "Clause 1" and "Clause A.1" at
+  the first level (per-context global templates), bare ("1.1",
+  "A.1.1") deeper; assignment labels stay the bare number, and term
+  words belong to host reference composition.
+
+## [0.1.2] - 2026-11-27
+
+### Added
+
+- The YAML realization: profiles load from either realization
+  (`load_profile` dispatches on the file extension); the YAML form
+  validates against the specification's rejection list, and equivalence
+  is proven on the specification's own worked pair.
+- `{key}` label-vocabulary tokens: template patterns reference label
+  words by key, resolved through a per-document labels dictionary with
+  the isodoc i18n defaults — one scheme renders in every language.
+
+### Changed
+
+- MN 112 implemented properly: scoping is declared on the content tree
+  via `label_context`, and the evaluator is a thin kernel over the
+  three model trees; `%pn` and `%parent` follow the association chain.
+- ContentElement always carries `children` and `id`; the evaluator
+  reads them directly instead of `respond_to?` feature probes.
+
+### Removed
+
+- The metanorma-document adapter: hosts build their own ContentElement
+  trees; `load_profile` and `ContentElement` are the entire interface.
+
+## [0.1.1] - 2026-11-26
+
+### Added
+
+- Bundled IALA label profiles for the guideline family (G1199: bare
+  dotted hierarchical clause numbers, per-chapter figures "Figure 3-1")
+  and the standard family (S1040: trailing-dot clause labels), from
+  mn-samples-iala evidence.
+
+### Changed
+
+- Flavor profiles are extracted from the engine gem (the IETF profile
+  moves to metanorma-ietf [ietf#355], the IALA profiles to
+  metanorma-taste); the engine ships the runtime only, with the
+  MN 112-A worked instance as the conformance fixture and
+  `load_profile` as the single entry point.
+- CI, Rakefile, gemspec metadata (adds `changelog_uri`), .gitignore and
+  rubocop target conformed to the lutaml fleet shape; CI no longer
+  fails at a `rake rubocop` step the gem never defined.
+
+## [0.1.0] - 2026-11-26
+
+### Added
+
+- Initial implementation of the LADL engine per MN 112: the `.lml`
+  profile parser for the MN 112 LutaML instance syntax, lutaml-model
+  profile models, the three-tree labeling runtime (content, context
+  and labeller trees) with the MN 112 label resolution algorithm, the
+  MN 112 default sequences, the ISO/IEC label style profile (the
+  MN 112-A worked instance) and a metanorma-document adapter; 160
+  specs.
+- Bundled IETF profile verified against xml2rfc 3.35.0, for
+  metanorma-ietf#355.
+
+### Changed
+
+- ArabicNumericSequence restored to its MN 112 definition
+  (Arabic-script numerals), with ArabicIndicNumericSequence kept as the
+  RTL spelling; MN 112 ambiguities 1, 4, 7 and 9 resolved by evidence.
+- The lutaml-lml `isa` inheritance spelling accepted beside MN 112's
+  `Foo < Bar` form.
+
+### Fixed
+
+- ISO/IEC profile gaps fixed by engine evidence: annex subclauses label
+  hierarchically (A.1.1), notes and examples restart per section, and
+  lone notes render "NOTE".
