@@ -7,33 +7,11 @@ line continues unbroken.
 
 ## [Unreleased]
 
-0.1.7 is committed (`lib/kaleidl/version.rb`, tag `v0.1.7`) but
-unreleased — no GitHub release has been published for it. The entries
-below are its release notes, then the work on main after the tag.
+Nothing yet.
 
-### 0.1.7
+## [0.1.8] - 2026-12-09
 
-#### Added
-
-- Cross-runtime labeling benchmark: one identical workload across the
-  four engines (ruby, rs, py, ts), gated on byte-identical label maps
-  and per-engine YAML/LML realization parity.
-- The testsuite sync flow under `tools/`: kaleidl-testsuite is the
-  consumable snapshot of the suite's vectors and profiles.
-
-#### Changed
-
-- README usage examples use the real entry points (`load_profile`,
-  `label_context`, `labels_by_element_id`); the old examples predate
-  the MN 112 evaluator and referenced the deleted Adapters namespace.
-- The default sequence registry is memoized: the fifteen sequences are
-  pure position formatters, and rebuilding them per lookup cost ~89% of
-  `Engine#label` wall time (130.9 ms to 14.6 ms on the 455-element
-  benchmark tree).
-
-### Since v0.1.7 (main)
-
-#### Added
+### Added
 
 - README sequence zoo: the registry's fifteen built-ins (kind, value
   space, vector coverage), the instance knobs and growth rules, the
@@ -47,6 +25,30 @@ below are its release notes, then the work on main after the tag.
   fixtures (LML + YAML realizations) with byte-exact engine walks —
   GB/T 1.1—2020 9.10.2/9.11.2 per-clause example/note restart among
   them; pure profile data, no engine changes (#34, #37).
+
+## [0.1.7] - 2026-11-30
+
+Tagged and published on rubygems (Trusted Publishing run
+2026-11-30); no GitHub Release object exists for it, per the
+`release_notes: manual` opt-out.
+
+### Added
+
+- Cross-runtime labeling benchmark: one identical workload across the
+  four engines (ruby, rs, py, ts), gated on byte-identical label maps
+  and per-engine YAML/LML realization parity.
+- The testsuite sync flow under `tools/`: kaleidl-testsuite is the
+  consumable snapshot of the suite's vectors and profiles.
+
+### Changed
+
+- README usage examples use the real entry points (`load_profile`,
+  `label_context`, `labels_by_element_id`); the old examples predate
+  the MN 112 evaluator and referenced the deleted Adapters namespace.
+- The default sequence registry is memoized: the fifteen sequences are
+  pure position formatters, and rebuilding them per lookup cost ~89% of
+  `Engine#label` wall time (130.9 ms to 14.6 ms on the 455-element
+  benchmark tree).
 
 ## [0.1.6] - 2026-11-29
 
