@@ -155,6 +155,54 @@ sequence instances.
 | Instance model examples (MN 112-A) | `lib/kaleidl/profiles/iso_iec_label_style.lml`
 |===
 
+== Sequence zoo
+
+The registry's fifteen built-ins (`lib/kaleidl/sequences/registry.rb`), with
+suite-wide vector coverage from the kaleidl-testsuite profiles:
+
+[cols="2,1,2,1,2"]
+|===
+|Sequence |Kind |Value space |In vectors |Notes
+
+|DecimalNumericSequence |numeric |1, 2, 3 … |yes |the workhorse: clauses, notes, tables, footnotes
+|AlphaUpperNumericSequence |numeric |A, B, … Z, AA |yes |bijective (Z→AA); subfigure letters
+|AlphaLowerNumericSequence |numeric |a, b, … z, aa |yes |bijective; first-level list items
+|RomanUpperNumericSequence |numeric |I, II, III … |no |
+|RomanLowerNumericSequence |numeric |i, ii, iii … |yes |third-level list items
+|ArabicNumericSequence |numeric |١, ٢, ٣ (LTR) |no |MN 112 definition restored (see ambiguity 1)
+|ArabicIndicNumericSequence |numeric |١, ٢, ٣ (RTL) |yes |the explicit RTL spelling
+|ChineseNumericSequence |numeric |一, 二, … 九千九百九十九 |no |十/百/千 compounding to 9999
+|JapaneseNumericSequence |numeric |一, 二, … |yes |same kanji units as Chinese
+|KoreanNumericSequence |numeric |영, 일, 이 … |no |십/백/천 compounding
+|CyrillicUpperCharacterSequence |character |А … Я (32) |yes |expansion via prepend_prefix
+|CyrillicLowerCharacterSequence |character |а … я (32) |no |
+|GreekUpperCharacterSequence |character |Α … Ω (24) |no |
+|GreekLowerCharacterSequence |character |α … ω (24) |no |
+|HebrewNumericSequence |character |א … ת (22) |no |
+|===
+
+Instance knobs: `NumericSequence` carries `initial_value`, `increment`,
+`cycle_length`, `base_sequence`, `format`; `CharacterSequence` carries
+`characters`, `expansion_rule`, `expansion_prefix`; both carry
+`char_direction`/`direction` (direction takes precedence). Growth past the
+base set: `repeat_label`, `prepend_prefix`, `double_character`,
+`append_suffix` (and `none`, which raises `SequenceExhaustedError`). The
+`mn112-sequences` vector set exercises `initial_value`/`increment`,
+`cycle_length`, `base_sequence`-free instances and all four growth rules.
+
+Coverage gaps (candidates for the next vectors wave): RomanUpper, Arabic
+(LTR), Chinese, Korean, CyrillicLower, GreekUpper, GreekLower, Hebrew and the
+`base_sequence` knob are exercised by no published vector today.
+
+Spec-space candidates (kaleidl#28/#32) — circled/enclosed numerals,
+multi-level outline variants, lettered-restart variants — are NOT found in
+the MN 112 material in this workspace: the spec page documents the model
+attributes and the fifteen built-ins, and no clause-numbered sequence
+enumeration exists in-repo. Each is therefore recorded as *needs the MN 112
+text*; implementing any of them without the spec's citations would repeat the
+`ArabicNumericSequence` ambiguity (resolved 2026-11-26 by engine evidence
+alone).
+
 == Engine behavior notes
 
 * *Counter scope*. A labeller's counters live in the context instance
