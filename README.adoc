@@ -337,20 +337,23 @@ published as the [kaleidl/kaleidl-testsuite](https://github.com/kaleidl/kaleidl-
 repository; the runtime ports (kaleidl-py, kaleidl-rs, kaleidl-ts)
 vendor the vectors at a pinned tag of that repository and their CI
 diffs the vendored copy against it. This monorepo stays the generating
-reference: it keeps its own working fixtures (the MN 112-A conformance
-fixture at `spec/fixtures/iso_iec_label_style.lml` is the SSOT source
-of the testsuite's `mn112a-label-style` profile), and the published
-snapshot is refreshed from here.
+fixture home: it keeps its own working fixtures (the MN 112-A
+conformance fixture at `spec/fixtures/iso_iec_label_style.lml` sources
+the testsuite's `mn112a-label-style` profile). The conformance
+reference itself — the engine the testsuite's expected maps are
+generated from — is the Rust core, kaleidl/kaleidl-rs, since
+2026-12-10; its `gen_vectors`, `check_realization` and `coverage` bins
+superseded the Ruby flow below, which remains for history and
+cross-checks.
 
     bundle exec sh tools/sync_testsuite.sh <testsuite-checkout>
 
-The sync script copies the SSOT fixture into the checkout, verifies
-every LML/YAML profile pair derives identical instance data
+The sync script copies the fixture into the checkout, verifies every
+LML/YAML profile pair derives identical instance data
 (`tools/check_realization.rb` from the testsuite), and regenerates the
-expected labels maps from this reference (`tools/gen_vectors.rb`). Any
-diff left in the checkout afterwards is the snapshot delta to commit
-and publish as the next tagged version; a clean run proves the
-published snapshot still matches this reference byte-for-byte.
+expected labels maps (`tools/gen_vectors.rb`; the modern flow uses
+kaleidl-rs's bins). Any diff left in the checkout afterwards is the
+snapshot delta to commit and publish as the next tagged version.
 
 == License
 
