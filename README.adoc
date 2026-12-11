@@ -194,14 +194,15 @@ Coverage gaps (candidates for the next vectors wave): RomanUpper, Arabic
 (LTR), Chinese, Korean, CyrillicLower, GreekUpper, GreekLower, Hebrew and the
 `base_sequence` knob are exercised by no published vector today.
 
-Spec-space candidates (kaleidl#28/#32) — circled/enclosed numerals,
-multi-level outline variants, lettered-restart variants — are NOT found in
-the MN 112 material in this workspace: the spec page documents the model
-attributes and the fifteen built-ins, and no clause-numbered sequence
-enumeration exists in-repo. Each is therefore recorded as *needs the MN 112
-text*; implementing any of them without the spec's citations would repeat the
-`ArabicNumericSequence` ambiguity (resolved 2026-11-26 by engine evidence
-alone).
+Spec-space candidates (kaleidl#28/#32) — circled/enclosed numerals, wider
+numeral systems, lettered-restart variants — are verified against the
+published MN 112 (metanorma/docs, sources/112): the text enumerates
+fourteen built-ins and none of the candidates. They are therefore
+beyond-spec extensions, proposed as spec amendments in metanorma/docs#13
+(enclosed numerals), metanorma/docs#14 (numeral systems) and
+metanorma/docs#15 (lettered subdivision); implementing any of them ahead of
+a spec ruling would repeat the `ArabicNumericSequence` ambiguity (resolved
+2026-11-26 by engine evidence alone).
 
 == Engine behavior notes
 
