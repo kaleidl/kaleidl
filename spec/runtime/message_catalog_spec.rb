@@ -58,6 +58,16 @@ RSpec.describe "Fluent message catalogs" do
     }.to raise_error(Kaleidl::ResolutionError, /{clause}.*failed to render/)
   end
 
+  it "raises a resolution error on cyclic catalog message references" do
+    broken = el("document", "doc", [el("clause", "c1")], context: "DocumentContext")
+    expect {
+      Kaleidl::Runtime::Engine.new(profile, labels: {
+        "clause" => "{ other }",
+        "other" => "{ clause }",
+      }).label(broken)
+    }.to raise_error(Kaleidl::ResolutionError, /cyclic/)
+  end
+
   it "renders message references inside catalog messages" do
     tree = el("document", "doc", [el("clause", "c1")], context: "DocumentContext")
     result = Kaleidl::Runtime::Engine.new(profile, labels: {
