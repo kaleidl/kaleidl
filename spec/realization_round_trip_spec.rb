@@ -68,11 +68,7 @@ RSpec.describe "realization round-trip" do
       end
     end
 
-    # The style body carries four collection attributes; the LML grammar
-    # re-parses only the first multi-line array emitted per instance.
-    it "round-trips the style instance",
-       pending: "lutaml-model LML grammar rejects instance bodies with more than one " \
-                "multi-line array attribute (style: labellers, sequences, templates, contexts)" do
+    it "round-trips the style instance" do
       text = profiles.first.style.to_lml
       from = Kaleidl::LabelStyle.from_lml(text)
       expect(from).to eq(profiles.first.style), "style"
@@ -94,11 +90,7 @@ RSpec.describe "realization round-trip" do
       end
     end
 
-    # .new-built models omit declared defaults from the first emission;
-    # from_lml materializes them, so re-emission carries extra keys.
-    it "are byte-stable through :lml",
-       pending: "lutaml-model: Serializable.new keeps declared defaults unmaterialized, " \
-                "to_lml omits them while from_lml materializes them (e.g. char_direction)" do
+    it "are byte-stable through :lml" do
       Kaleidl::Sequences::Registry.defaults.each do |name, model|
         text = model.to_lml
         expect(model.class.from_lml(text).to_lml).to eq(text), name
