@@ -157,8 +157,16 @@ sequence instances.
 
 == Sequence zoo
 
-The registry's fifteen built-ins (`lib/kaleidl/sequences/registry.rb`), with
-suite-wide vector coverage from the kaleidl-testsuite profiles:
+MN 112's registry counts twenty-nine built-ins: the fifteen the published
+specification requires, and the fourteen its sequences amendment added —
+[metanorma/docs#16](https://github.com/metanorma/docs/pull/16), the enclosed
+numeral sequences, and
+[metanorma/docs#17](https://github.com/metanorma/docs/pull/17), the extended
+built-in numeral systems. The values below are engine output from the
+conformance core (kaleidl/kaleidl-rs, the engine the kaleidl-testsuite
+expected maps are generated from).
+
+=== The fifteen the published specification requires
 
 [cols="2,1,2,1,2"]
 |===
@@ -181,6 +189,77 @@ suite-wide vector coverage from the kaleidl-testsuite profiles:
 |HebrewNumericSequence |character |א … ת (22) |no |
 |===
 
+=== The amended families
+
+The fourteen the merged amendments added, in the amendments' own
+grouping. Every row's values are the engine's rendering at positions 1 to
+3 and again where the family's own range turns; the `numerals-2` vector
+set asserts positions 1, 2 and 3 of all fourteen, plus one composed value
+per composition family (counting from 11 through `base_sequence`).
+
+==== Enclosed sequences (metanorma/docs#16)
+
+[cols="3,3,3"]
+|===
+|Sequence |Values |Range
+
+|CircledNumericSequence |①, ②, ③ … ⑳, ㉑ … ㊿, 51 |circled forms to 20, the extended runs to 50, then plain decimals
+|ParenthesizedNumericSequence |⑴, ⑵, ⑶ … ⒇, (21) |enclosed forms to 20, then ordinary parentheses
+|CJKCircledNumericSequence |㊀, ㊁, ㊂ … ㊉, 十一 |circled CJK forms to 10, then the Chinese compounds
+|===
+
+==== Positional numeral systems (metanorma/docs#17)
+
+Each is the decimal positional system with its own zero code point, so the
+digit shapes follow the decimal string (๑๐ is 10, ๑๑ is 11).
+
+[cols="3,3,3"]
+|===
+|Sequence |Values |Digits
+
+|ThaiNumericSequence |๑, ๒, ๓ … ๑๐, ๑๑ |Thai, zero at U+0E50
+|DevanagariNumericSequence |१, २, ३ … १०, ११ |Devanagari, zero at U+0966
+|BengaliNumericSequence |১, ২, ৩ … ১০, ১১ |Bengali, zero at U+09E6
+|KhmerNumericSequence |១, ២, ៣ … ១០, ១១ |Khmer, zero at U+17E0
+|LaoNumericSequence |໑, ໒, ໓ … ໑໐, ໑໑ |Lao, zero at U+0ED0
+|MyanmarNumericSequence |၁, ၂, ၃ … ၁၀, ၁၁ |Myanmar, zero at U+1040
+|ExtendedArabicNumericSequence |۱, ۲, ۳ … ۱۰, ۱۱ |extended Arabic-Indic, zero at U+06F0, `char_direction rtl`
+|===
+
+==== Letter-numeral traditions (metanorma/docs#17)
+
+The letters carry the values of their tradition and compose additively,
+descending, so 11 reads ԺԱ, ია and ፲፩ in the three traditions.
+
+[cols="3,3,3"]
+|===
+|Sequence |Values |Tradition
+
+|ArmenianNumericSequence |Ա, Բ, Գ … Թ, Ժ, ԺԱ |units to Թ (9), decades from Ժ (10), hundreds from Ճ, thousands from Ռ
+|GeorgianNumericSequence |ა, ბ, გ … თ, ი, ია |the numeral alphabet, with the archaic letters ჱ (8), ჲ (60), ჴ (7000), ჵ (10000)
+|EthiopicNumericSequence |፩, ፪, ፫ … ፱, ፲, ፲፩ |tens before units, the marks ፻ (100) and ፼ (10000) carrying the count spelled before them
+|===
+
+==== Ledger numerals (metanorma/docs#17)
+
+[cols="3,3,3"]
+|===
+|Sequence |Values |Tradition
+
+|ChineseLedgerNumericSequence |壹, 贰, 叁 … 玖, 拾, 拾壹 |the alteration-resistant ledger numerals over the Chinese compound grammar, with the markers 拾, 佰, 仟
+|===
+
+Past its traditional range a family follows the rule its amendment states:
+the enclosed numerals fall back to plain decimals, and the letter-numeral
+traditions keep summing their letters, as the Roman formatter repeats M
+above 3999.
+
+Where the families live: this gem's registry,
+`lib/kaleidl/sequences/registry.rb`, carries the fifteen in the first
+table; the fourteen amended families are carried by the conformance core
+(kaleidl/kaleidl-rs) and the runtimes built on it — kaleidl-ruby,
+kaleidl-py — and by kaleidl-ts.
+
 Instance knobs: `NumericSequence` carries `initial_value`, `increment`,
 `cycle_length`, `base_sequence`, `format`; `CharacterSequence` carries
 `characters`, `expansion_rule`, `expansion_prefix`; both carry
@@ -194,15 +273,30 @@ Coverage gaps (candidates for the next vectors wave): RomanUpper, Arabic
 (LTR), Chinese, Korean, CyrillicLower, GreekUpper, GreekLower, Hebrew and the
 `base_sequence` knob are exercised by no published vector today.
 
-Spec-space candidates (kaleidl#28/#32) — circled/enclosed numerals, wider
-numeral systems, lettered-restart variants — are verified against the
-published MN 112 (metanorma/docs, sources/112): the text enumerates
-fourteen built-ins and none of the candidates. They are therefore
-beyond-spec extensions, proposed as spec amendments in metanorma/docs#13
-(enclosed numerals), metanorma/docs#14 (numeral systems) and
-metanorma/docs#15 (lettered subdivision); implementing any of them ahead of
-a spec ruling would repeat the `ArabicNumericSequence` ambiguity (resolved
-2026-11-26 by engine evidence alone).
+The zoo's spec status is settled. The candidates this section once held
+back (kaleidl#28/#32) were proposed as amendments in
+[metanorma/docs#13](https://github.com/metanorma/docs/issues/13) (enclosed
+numerals),
+[metanorma/docs#14](https://github.com/metanorma/docs/issues/14) (numeral
+systems) and
+[metanorma/docs#15](https://github.com/metanorma/docs/issues/15) (lettered
+subdivision), against a published MN 112 that enumerated fourteen built-ins
+and none of them. All three proposals are merged:
+[metanorma/docs#16](https://github.com/metanorma/docs/pull/16) (the enclosed
+numeral sequences) and
+[metanorma/docs#17](https://github.com/metanorma/docs/pull/17) (the extended
+built-in numeral systems) are the fourteen families tabulated above, and
+[metanorma/docs#18](https://github.com/metanorma/docs/pull/18) (lettered
+subdivision and explicit numbers) settles the third — its semantics are the
+explicit-number mechanism the engines already carry, so it adds a labeling
+formulation rather than a sequence family, and no row to this zoo.
+[metanorma/docs#20](https://github.com/metanorma/docs/pull/20) declares the
+`format` attribute every implementation carries, with the full value
+enumeration, and states the equivalence the zoo rests on: each predefined
+sequence class is the `NumericSequence` class with the corresponding format
+value, so a profile may reference the class or declare its own instance with
+the format. The registry the engines implement — twenty-nine built-ins — is
+the published specification's own.
 
 == Engine behavior notes
 
