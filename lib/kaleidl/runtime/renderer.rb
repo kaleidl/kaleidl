@@ -60,23 +60,39 @@ module Kaleidl
         # fixtures), but a catalog value referencing a message absent
         # from the vocabulary is a profile error, not a "{nowhere}"
         # string leaking into a published document.
-        missing = Rhoella::Parser.new(value).references - message_table(bindings).keys
+        table = message_table(bindings)
+        missing = Rhoella::Parser.new(value).references - table.keys
         unless missing.empty?
           raise Rhoella::ResolutionError,
             "references unknown message(s) #{missing.join(', ')}"
         end
+        check_catalog_cycles!(key, value, table)
 
         Rhoella.format(value, {
           "n" => bindings[:n].to_s,
           "pn" => bindings[:pn].to_s,
           "parent" => bindings[:parent].to_s,
           "self" => bindings[:self].to_s,
-        }, message_table(bindings))
+        }, table)
       rescue Rhoella::Error => e
         raise Kaleidl::ResolutionError,
           "template #{bindings[:pattern].inspect} resolves " \
           "{#{key}} to the message #{value.inspect}, which failed " \
           "to render: #{e.message}"
+      end
+
+      def check_catalog_cycles!(key, value, table, stack = [key])
+        if stack.length > 6
+          raise Rhoella::ResolutionError, "catalog message nesting too deep"
+        end
+        Rhoella::Parser.new(value).references.each do |ref|
+          if stack.include?(ref)
+            raise Rhoella::ResolutionError, "cyclic catalog message reference: #{ref}"
+          end
+          next unless table.key?(ref)
+
+          check_catalog_cycles!(ref, table[ref], table, stack + [ref])
+        end
       end
 
       # The host catalog plus the English default vocabulary form the
