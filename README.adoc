@@ -269,9 +269,10 @@ base set: `repeat_label`, `prepend_prefix`, `double_character`,
 `mn112-sequences` vector set exercises `initial_value`/`increment`,
 `cycle_length`, `base_sequence`-free instances and all four growth rules.
 
-Coverage gaps (candidates for the next vectors wave): RomanUpper, Arabic
-(LTR), Chinese, Korean, CyrillicLower, GreekUpper, GreekLower, Hebrew and the
-`base_sequence` knob are exercised by no published vector today.
+Coverage: every family this section lists — the original fifteen and the
+amended fourteen — is exercised by a published vector (the zoo set closed
+the original gaps in v0.1.1; the numerals-2 set covers the amended
+families since v0.1.3).
 
 The zoo's spec status is settled. The candidates this section once held
 back (kaleidl#28/#32) were proposed as amendments in
