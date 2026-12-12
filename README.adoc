@@ -157,12 +157,15 @@ sequence instances.
 
 == Sequence zoo
 
-MN 112's registry counts twenty-nine built-ins: the fifteen the published
-specification requires, and the fourteen its sequences amendment added —
+MN 112's registry counts thirty built-ins: the fifteen the published
+specification requires, and the fifteen its sequences amendments added —
 [metanorma/docs#16](https://github.com/metanorma/docs/pull/16), the enclosed
-numeral sequences, and
+numeral sequences,
 [metanorma/docs#17](https://github.com/metanorma/docs/pull/17), the extended
-built-in numeral systems. The values below are engine output from the
+built-in numeral systems, and
+[metanorma/docs#23](https://github.com/metanorma/docs/pull/23), the
+financial-instrument form of the Chinese ledger numerals. The values below
+are engine output from the
 conformance core (kaleidl/kaleidl-rs, the engine the kaleidl-testsuite
 expected maps are generated from).
 
@@ -247,6 +250,7 @@ descending, so 11 reads ԺԱ, ია and ፲፩ in the three traditions.
 |Sequence |Values |Tradition
 
 |ChineseLedgerNumericSequence |壹, 贰, 叁 … 玖, 拾, 拾壹 |the alteration-resistant ledger numerals over the Chinese compound grammar, with the markers 拾, 佰, 仟
+|ChineseLedgerFinancialNumericSequence |壹, 贰, 叁 … 壹拾, 壹拾壹, 壹佰零伍 |the financial-instrument form of the same numerals: the tens position carries its unit and an empty position reads 零
 |===
 
 Past its traditional range a family follows the rule its amendment states:
@@ -296,7 +300,7 @@ formulation rather than a sequence family, and no row to this zoo.
 enumeration, and states the equivalence the zoo rests on: each predefined
 sequence class is the `NumericSequence` class with the corresponding format
 value, so a profile may reference the class or declare its own instance with
-the format. The registry the engines implement — twenty-nine built-ins — is
+the format. The registry the engines implement — thirty built-ins — is
 the published specification's own.
 
 == Engine behavior notes
