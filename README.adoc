@@ -305,6 +305,15 @@ the published specification's own.
 
 == Engine behavior notes
 
+* *Error reporting*. A profile error aborts the run: the engine raises
+`Kaleidl::Error` subtypes (`ParseError` for a profile that does not
+parse, `ResolutionError` for a reference or catalog it cannot resolve,
+`SequenceExhaustedError` for a `none`-expansion character sequence
+asked past its characters) and never renders a fallback string for one
+into a label — the MN 112 "Error reporting" clause states this
+normatively. An element type no labeller binds is simply unlabeled,
+and is not an error.
+
 * *Counter scope*. A labeller's counters live in the context instance
 its `context` binds it to: notes bound to `ClauseContext` count per
 clause (across subclauses); annex figures bound to `AnnexContext` count
