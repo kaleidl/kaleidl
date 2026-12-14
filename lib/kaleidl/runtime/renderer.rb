@@ -67,14 +67,22 @@ module Kaleidl
             "references unknown message(s) #{missing.join(', ')}"
         end
         check_catalog_cycles!(key, value, table)
-        prepared = resolve_plural_selectors(value, bindings)
 
-        Rhoella.format(prepared, {
+        # The catalog's reserved `_locale` entry selects the CLDR
+        # plural-category locale (default "en"); rhoella renders the
+        # Fluent pattern — placeables, references, and selectors under
+        # the exact-then-CLDR-category-then-default rule. The
+        # rhoella-cldr gem's sealed package feeds the core's plural
+        # tables: hand the loader's resolution to the core when the
+        # environment hasn't pointed it anywhere.
+        ENV["RHOELLA_CLDR_DATA"] ||= Rhoella::Cldr.resolved_package_dir.to_s if defined?(Rhoella::Cldr)
+        Rhoella.format(value, {
           "n" => bindings[:n].to_s,
           "pn" => bindings[:pn].to_s,
           "parent" => bindings[:parent].to_s,
           "self" => bindings[:self].to_s,
-        }, table)
+        }, table, locale: (bindings[:labels] || {})["_locale"] || "en",
+           use_isolating: false)
       rescue Rhoella::Error => e
         raise Kaleidl::ResolutionError,
           "template #{bindings[:pattern].inspect} resolves " \
@@ -94,123 +102,6 @@ module Kaleidl
 
           check_catalog_cycles!(ref, table[ref], table, stack + [ref])
         end
-      end
-
-      FLUENT_MAX_DEPTH = 5
-      SELECTOR_VARS = %w[n pn parent self].freeze
-
-      # Substitutes every Fluent selector placeable in the pattern with
-      # its chosen variant's text: exact string match first, then the
-      # CLDR cardinal category of an integer value for the catalog's
-      # `_locale` (default "en"), then the `*` variant. The remaining
-      # placeables ($vars, message references) are left for rhoella.
-      def resolve_plural_selectors(pattern, bindings, depth = 0)
-        if depth > FLUENT_MAX_DEPTH
-          raise Rhoella::ResolutionError, "catalog message nesting too deep"
-        end
-        out = +""
-        i = 0
-        while i < pattern.length
-          ch = pattern[i]
-          if ch == "\\" && i + 1 < pattern.length && "{}\\".include?(pattern[i + 1])
-            out << pattern[i + 1]
-            i += 2
-            next
-          end
-          if ch == "{"
-            close = find_matching_brace(pattern, i)
-            if close.nil?
-              out << ch
-              i += 1
-              next
-            end
-            inner = pattern[(i + 1)...close].strip
-            if inner.include?("->")
-              out << resolve_plural_selector(inner, bindings, depth)
-            else
-              out << pattern[i..close]
-            end
-            i = close + 1
-            next
-          end
-          out << ch
-          i += 1
-        end
-        out
-      end
-
-      def find_matching_brace(pattern, open_index)
-        depth = 0
-        i = open_index
-        while i < pattern.length
-          if pattern[i] == "\\" && i + 1 < pattern.length && "{}\\".include?(pattern[i + 1])
-            i += 2
-            next
-          end
-          depth += 1 if pattern[i] == "{"
-          if pattern[i] == "}"
-            depth -= 1
-            return i if depth.zero?
-          end
-          i += 1
-        end
-        nil
-      end
-
-      def resolve_plural_selector(inner, bindings, depth)
-        lhs, rhs = inner.split("->", 2)
-        name = lhs.strip.delete_prefix("$").strip
-        value = SELECTOR_VARS.include?(name) ? bindings[name.to_sym].to_s : ""
-        locale = (bindings[:labels] || {})["_locale"] || "en"
-        category = Kaleidl::Plural.category(locale, value)
-        variants = selector_variants(rhs)
-        chosen = variants.find { |(_, key, _)| key == value } ||
-                 (category && variants.find { |(_, key, _)| key == category }) ||
-                 variants.find { |(is_default, _, _)| is_default }
-        unless chosen
-          raise Rhoella::ResolutionError,
-            "Fluent selector has no matching or default variant"
-        end
-        resolve_plural_selectors(chosen[2], bindings, depth + 1)
-      end
-
-      # [(is_default, key, pattern), ...] in written order.
-      def selector_variants(source)
-        variants = []
-        i = 0
-        while i < source.length
-          i += 1 while i < source.length && source[i].match?(/\s/)
-          break if i >= source.length
-          is_default = source[i] == "*"
-          i += 1 if is_default
-          unless source[i] == "["
-            raise Rhoella::ResolutionError,
-              "expected '[' in Fluent selector variant"
-          end
-          close_bracket = source.index("]", i)
-          raise Rhoella::ResolutionError, "unclosed '[' in Fluent selector" if close_bracket.nil?
-          key = source[(i + 1)...close_bracket].strip
-          value_start = close_bracket + 1
-          j = value_start
-          brace_depth = 0
-          while j < source.length
-            if source[j] == "\\" && j + 1 < source.length
-              j += 2
-              next
-            end
-            brace_depth += 1 if source[j] == "{"
-            if source[j] == "}"
-              brace_depth -= 1 if brace_depth.positive?
-            elsif brace_depth.zero? &&
-                  (source[j] == "[" || (source[j] == "*" && source[j + 1] == "["))
-              break
-            end
-            j += 1
-          end
-          variants << [is_default, key, source[value_start...j].strip]
-          i = j
-        end
-        variants
       end
 
       # The host catalog plus the English default vocabulary form the
