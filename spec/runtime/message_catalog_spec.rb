@@ -68,6 +68,48 @@ RSpec.describe "Fluent message catalogs" do
     }.to raise_error(Kaleidl::ResolutionError, /cyclic/)
   end
 
+  # The label of the Nth clause of an N-clause document — the catalog
+  # variant text, with the template's own " %n" suffix trimmed.
+  def clause_variant_at(position, catalog)
+    children = (1..position).map { |i| el("clause", "c#{i}") }
+    tree = el("document", "doc", children, context: "DocumentContext")
+    value = Kaleidl::Runtime::Engine.new(profile, labels: catalog)
+      .label(tree).labels_by_element_id["c#{position}"].value
+    value.sub(/ \d+\z/, "")
+  end
+
+  it "selects the CLDR cardinal plural category of the catalog locale" do
+    catalog = {
+      "_locale" => "ru",
+      "clause" => "{ $n -> [one] { $n } пункт [few] { $n } пункта *[many] { $n } пунктов }",
+    }
+    expect(clause_variant_at(1, catalog)).to eq("1 пункт")
+    expect(clause_variant_at(2, catalog)).to eq("2 пункта")
+    expect(clause_variant_at(5, catalog)).to eq("5 пунктов")
+    expect(clause_variant_at(11, catalog)).to eq("11 пунктов")
+    expect(clause_variant_at(21, catalog)).to eq("21 пункт")
+  end
+
+  it "matches an exact selector key before the plural category" do
+    catalog = {
+      "clause" => "{ $n -> [1] first [one] { $n } item *[other] { $n } items }",
+    }
+    expect(clause_variant_at(1, catalog)).to eq("first")
+    expect(clause_variant_at(2, catalog)).to eq("2 items")
+  end
+
+  it "classifies Arabic through its CLDR categories" do
+    catalog = {
+      "_locale" => "ar",
+      "clause" => "{ $n -> [one] o [two] t [few] { $n } f [many] { $n } m *[other] { $n } x }",
+    }
+    expect(clause_variant_at(1, catalog)).to eq("o")
+    expect(clause_variant_at(2, catalog)).to eq("t")
+    expect(clause_variant_at(3, catalog)).to eq("3 f")
+    expect(clause_variant_at(11, catalog)).to eq("11 m")
+    expect(clause_variant_at(100, catalog)).to eq("100 x")
+  end
+
   it "renders message references inside catalog messages" do
     tree = el("document", "doc", [el("clause", "c1")], context: "DocumentContext")
     result = Kaleidl::Runtime::Engine.new(profile, labels: {
