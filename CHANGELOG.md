@@ -7,7 +7,39 @@ line continues unbroken.
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- CLDR cardinal plural categories in Fluent label catalogs: the reserved
+  `_locale` catalog entry (default `"en"`) selects the locale's CLDR
+  plural table, so a selector matches an exact value first, then the
+  integer's category (`zero` / `one` / `two` / `few` / `many` / `other`),
+  falling back to `*[default]`; the tables come from the sealed
+  `rhoella-cldr` data package. A catalog value referencing an unknown
+  message, a cyclic chain, or a chain past the nesting bound is a
+  `ResolutionError` — the MN 112 "Label catalog messages" and "Error
+  reporting" clauses.
+- `CONTRIBUTING.md` and `SECURITY.md`.
+
+### Changed
+
+- The Fluent catalog layer delegates to rhoella 0.3 (`rhoella ~> 0.3`,
+  plus `rhoella-cldr ~> 0.2`): selectors and CLDR plural classification
+  come from the rhoella engine, and the gem no longer carries the interim
+  plural implementation.
+- `lutaml ~> 0.12` replaces `lutaml-model ~> 0.8`; the realization
+  round-trip specs un-pend the two lutaml-model gaps, with the LML
+  byte-stability examples gated on `Lutaml::Model::VERSION < 0.12.9`
+  until the upstream 0.12.9 default-materialization regression
+  (lutaml/lutaml#1638) is fixed.
+- README: the sequence zoo documents the thirty built-in sequences (the
+  fifteen published plus the fifteen added by the merged amendments), the
+  conformance reference is kaleidl-rs, and the engine behavior notes cover
+  error reporting and label catalogs with plurals.
+
+### Fixed
+
+- `ResolutionError` on cyclic catalog message references; the catalog
+  nesting bound counts the entry pattern.
 
 ## [0.1.8] - 2026-12-09
 
