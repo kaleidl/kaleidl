@@ -27,10 +27,9 @@ line continues unbroken.
   come from the rhoella engine, and the gem no longer carries the interim
   plural implementation.
 - `lutaml ~> 0.12` replaces `lutaml-model ~> 0.8`; the realization
-  round-trip specs un-pend the two lutaml-model gaps, with the LML
-  byte-stability examples gated on `Lutaml::Model::VERSION < 0.12.9`
-  until the upstream 0.12.9 default-materialization regression
-  (lutaml/lutaml#1638) is fixed.
+  round-trip specs un-pend the two lutaml-model gaps and run un-gated —
+  lutaml 0.12.11 fixes the 0.12.9/0.12.10 default-materialization
+  regression (lutaml/lutaml#1638).
 - README: the sequence zoo documents the thirty built-in sequences (the
   fifteen published plus the fifteen added by the merged amendments), the
   conformance reference is kaleidl-rs, and the engine behavior notes cover
