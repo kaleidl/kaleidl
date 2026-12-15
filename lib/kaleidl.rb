@@ -22,7 +22,6 @@ require "lutaml/model"
 # Kaleidl::Runtime::Engine.
 module Kaleidl
   autoload :VERSION, "kaleidl/version"
-  autoload :Plural, "kaleidl/plural"
   autoload :Error, "kaleidl/errors"
   autoload :ParseError, "kaleidl/errors"
   autoload :ResolutionError, "kaleidl/errors"
