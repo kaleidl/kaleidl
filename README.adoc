@@ -157,14 +157,17 @@ sequence instances.
 
 == Sequence zoo
 
-MN 112's registry counts thirty built-ins: the fifteen the published
-specification requires, and the fifteen its sequences amendments added —
+MN 112's registry counts thirty-four built-ins: the fifteen the published
+specification requires, the fifteen its sequences amendments added —
 [metanorma/docs#16](https://github.com/metanorma/docs/pull/16), the enclosed
 numeral sequences,
 [metanorma/docs#17](https://github.com/metanorma/docs/pull/17), the extended
-built-in numeral systems, and
+built-in numeral systems,
 [metanorma/docs#23](https://github.com/metanorma/docs/pull/23), the
-financial-instrument form of the Chinese ledger numerals. The values below
+financial-instrument form of the Chinese ledger numerals — and the four
+national-standards character sequences of
+[metanorma/docs#27](https://github.com/metanorma/docs/pull/27), the
+character sequences of national traditions. The values below
 are engine output from the
 conformance core (kaleidl/kaleidl-rs, the engine the kaleidl-testsuite
 expected maps are generated from).
@@ -194,10 +197,10 @@ expected maps are generated from).
 
 === The amended families
 
-The fourteen the merged amendments added, in the amendments' own
+The fifteen the merged amendments added, in the amendments' own
 grouping. Every row's values are the engine's rendering at positions 1 to
 3 and again where the family's own range turns; the `numerals-2` vector
-set asserts positions 1, 2 and 3 of all fourteen, plus one composed value
+set asserts positions 1, 2 and 3 of all fifteen, plus one composed value
 per composition family (counting from 11 through `base_sequence`).
 
 ==== Enclosed sequences (metanorma/docs#16)
@@ -253,6 +256,18 @@ descending, so 11 reads ԺԱ, ია and ፲፩ in the three traditions.
 |ChineseLedgerFinancialNumericSequence |壹, 贰, 叁 … 壹拾, 壹拾壹, 壹佰零伍 |the financial-instrument form of the same numerals: the tens position carries its unit and an empty position reads 零
 |===
 
+==== National-standards character sequences (metanorma/docs#27)
+
+[cols="3,3,3"]
+|===
+|Sequence |Values |Tradition
+
+|KatakanaIrohaCharacterSequence |イ, ロ, ハ … ス |the 47 positions of the Japanese iroha ordering
+|KatakanaCharacterSequence |ア, イ, ウ … ン |the 46 positions of the gojūon ordering
+|HangulCharacterSequence |가, 나, 다 … 하 |the 14 Hangul jamo
+|ArabicAbjadCharacterSequence |أ, ب, ج … غ |the 28 letters of the Arabic abjad, `char_direction rtl`
+|===
+
 Past its traditional range a family follows the rule its amendment states:
 the enclosed numerals fall back to plain decimals, and the letter-numeral
 traditions keep summing their letters, as the Roman formatter repeats M
@@ -260,7 +275,8 @@ above 3999.
 
 Where the families live: this gem's registry,
 `lib/kaleidl/sequences/registry.rb`, carries the fifteen in the first
-table; the fourteen amended families are carried by the conformance core
+table; the fifteen amended families and the four national-standards
+character sequences are carried by the conformance core
 (kaleidl/kaleidl-rs) and the runtimes built on it — kaleidl-ruby,
 kaleidl-py — and by kaleidl-ts.
 
@@ -273,10 +289,11 @@ base set: `repeat_label`, `prepend_prefix`, `double_character`,
 `mn112-sequences` vector set exercises `initial_value`/`increment`,
 `cycle_length`, `base_sequence`-free instances and all four growth rules.
 
-Coverage: every family this section lists — the original fifteen and the
-amended fourteen — is exercised by a published vector (the zoo set closed
-the original gaps in v0.1.1; the numerals-2 set covers the amended
-families since v0.1.3).
+Coverage: every family this section lists — the original fifteen, the
+amended fifteen and the four national-standards character sequences — is
+exercised by a published vector (the zoo set closed the original gaps in
+v0.1.1; the numerals-2 set covers the amended families since v0.1.3; the
+i18n-sota set covers the national character sequences since v0.1.5).
 
 The zoo's spec status is settled. The candidates this section once held
 back (kaleidl#28/#32) were proposed as amendments in
@@ -290,7 +307,9 @@ and none of them. All three proposals are merged:
 [metanorma/docs#16](https://github.com/metanorma/docs/pull/16) (the enclosed
 numeral sequences) and
 [metanorma/docs#17](https://github.com/metanorma/docs/pull/17) (the extended
-built-in numeral systems) are the fourteen families tabulated above, and
+built-in numeral systems) are the fifteen families tabulated above,
+[metanorma/docs#27](https://github.com/metanorma/docs/pull/27) adds the
+four national-standards character sequences, and
 [metanorma/docs#18](https://github.com/metanorma/docs/pull/18) (lettered
 subdivision and explicit numbers) settles the third — its semantics are the
 explicit-number mechanism the engines already carry, so it adds a labeling
@@ -300,7 +319,7 @@ formulation rather than a sequence family, and no row to this zoo.
 enumeration, and states the equivalence the zoo rests on: each predefined
 sequence class is the `NumericSequence` class with the corresponding format
 value, so a profile may reference the class or declare its own instance with
-the format. The registry the engines implement — thirty built-ins — is
+the format. The registry the engines implement — thirty-four built-ins — is
 the published specification's own.
 
 == Engine behavior notes
