@@ -30,8 +30,9 @@ line continues unbroken.
   round-trip specs un-pend the two lutaml-model gaps and run un-gated —
   lutaml 0.12.11 fixes the 0.12.9/0.12.10 default-materialization
   regression (lutaml/lutaml#1638).
-- README: the sequence zoo documents the thirty built-in sequences (the
-  fifteen published plus the fifteen added by the merged amendments), the
+- README: the sequence zoo documents the thirty-four built-in sequences
+  (the fifteen published, the fifteen added by the merged amendments and
+  the four national-standards character sequences), the
   conformance reference is kaleidl-rs, and the engine behavior notes cover
   error reporting and label catalogs with plurals.
 
