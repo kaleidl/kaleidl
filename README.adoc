@@ -334,6 +334,13 @@ into a label — the MN 112 "Error reporting" clause states this
 normatively. An element type no labeller binds is simply unlabeled,
 and is not an error.
 
+* *Profile validation*. A realization that violates the MN 112
+"Validation" clause is rejected at load: a wrong or missing `schema` or
+key, duplicate instance names, unknown model types, a malformed `{ref:}`
+mapping, an unresolved reference, a YAML alias or custom tag, or a
+repeated mapping key raises `ParseError` (or `ResolutionError` for an
+unresolved reference) before any profile is hydrated.
+
 * *Counter scope*. A labeller's counters live in the context instance
 its `context` binds it to: notes bound to `ClauseContext` count per
 clause (across subclauses); annex figures bound to `AnnexContext` count
