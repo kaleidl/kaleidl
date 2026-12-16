@@ -107,7 +107,7 @@ sequences).
 | Wires profile references into indexes: labellers by context instance
 and element type, context instances by name and parent, sequence
 resolution against the registry and profile-defined sequences, and
-labeller-tree ancestry for `%pn`.
+labeller-tree ancestry for `%pn` and `%h`.
 
 | `Kaleidl::Runtime::Engine`
 | The labeling run: walks the content tree depth-first, instantiates
@@ -117,7 +117,7 @@ templates by condition, and renders patterns. The walk plans and counts
 first, then renders, so conditional templates see final sibling counts.
 
 | `Kaleidl::Runtime::Renderer`
-| String interpolation of `%n`, `%pn`, `%parent` and `%self`.
+| String interpolation of `%n`, `%pn`, `%h`, `%parent` and `%self`.
 
 | `Kaleidl::Runtime::Result`
 | The output: a `Kaleidl::Label` per labeled element, lookup by element
@@ -144,6 +144,7 @@ sequence instances.
 | Label context | `Kaleidl::LabelContext`
 | Label context condition | `Kaleidl::LabelContextCondition`
 | Label template | `Kaleidl::LabelTemplate`
+| Hierarchical path | `Kaleidl::Label#hierarchical`
 | Label style | `Kaleidl::LabelStyle` (loaded into `Kaleidl::Profile`)
 | ContentElement | `Kaleidl::ContentElement`
 | String interpolation | `Kaleidl::Runtime::Renderer`
@@ -349,6 +350,13 @@ enclosing element labeled by the current labeller's ancestor chain
 nearest enclosing element of the parent labeller's type (an enclosing
 figure labeled by the annex figure labeller for a subfigure).
 
+* *`%h` and hierarchical separators*. `Label#hierarchical` chains the
+ancestor path with the separator of the labeller whose value precedes
+each boundary (`Labeller#hierarchical_separator`, default `.`), and `%h`
+renders that path. A lettered-part labeller declaring `" "` with a `%h`
+clause template gives the mixed ancestor join: `A`, `A 1`, `A 1.1`
+(MN 112 "Hierarchical paths").
+
 * *`%parent` / `%self`*. The rendered global label of the context
 element anchoring the labeller's counter frame, and the element's own
 local label (used inside global templates).
@@ -404,7 +412,9 @@ reproduces exactly.
 MN 112 subfigure template (`Figure %pn %n)` → "Figure A.1 a)") is only
 satisfiable when `%pn` carries the two-level parent path (A.1), so the
 engine computes `%pn` as the hierarchical path (parent chain values
-joined with `.`).
+joined with the separator of the labeller whose value precedes each
+join, `Labeller#hierarchical_separator`, default `.`; the mixed ancestor
+join uses `%h` and a `" "` separator).
 
 5. *Instantiation of annex clauses*. The profile distinguishes annex
 clauses only by their enclosing annex; no context is name-matched by
