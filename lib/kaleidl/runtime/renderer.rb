@@ -13,6 +13,7 @@ module Kaleidl
     # * `%n`      — the labeller value (sequence value at this position)
     # * `%pn`     — the parent labeller value (hierarchical path of the
     #               nearest enclosing parent-labeled element)
+    # * `%h`      — the element's hierarchical path (Label.hierarchical)
     # * `%parent` — the rendered global label of the parent context
     #               element
     # * `%self`   — the rendered local label of the element itself
@@ -25,7 +26,7 @@ module Kaleidl
     #               English default vocabulary; keys absent from both
     #               are profile errors.
     module Renderer
-      PLACEHOLDER = /%pn|%parent|%self|%n|\{([A-Za-z][A-Za-z0-9_]*)\}/.freeze
+      PLACEHOLDER = /%pn|%parent|%self|%h|%n|\{([A-Za-z][A-Za-z0-9_]*)\}/.freeze
 
       module_function
 
@@ -38,6 +39,8 @@ module Kaleidl
             text(bindings[:n], placeholder, bindings)
           when "%pn"
             text(bindings[:pn], placeholder, bindings)
+          when "%h"
+            text(bindings[:h], placeholder, bindings)
           when "%parent"
             text(bindings[:parent], placeholder, bindings)
           when "%self"

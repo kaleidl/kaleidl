@@ -156,6 +156,11 @@ module Kaleidl
         scope_association, ancestors)
         parent = find_parent_entry(labeller, ancestors)
         parent_hier = parent&.hierarchical
+        # MN 112 Labeller#hierarchical_separator: the separator written
+        # after the parent entry's labeller value in the hierarchical
+        # path (default "."). A lettered-part labeller declares " ".
+        separator = parent&.labeller&.hierarchical_separator
+        separator = "." if separator.nil?
         position = increment_counter(label_carrier, labeller, parent_hier)
         raw = sequence_raw(labeller, position)
         entry = Entry.new(
@@ -170,7 +175,7 @@ module Kaleidl
           raw_value: raw,
           parent_hier: parent_hier,
           parent_entry: parent,
-          hierarchical: join_hierarchical(parent_hier, raw),
+          hierarchical: join_hierarchical(parent_hier, raw, separator),
         )
         # A self-associated element is its own scope instance: `%parent`
         # resolves to its own label.
@@ -230,11 +235,11 @@ module Kaleidl
         @resolved.sequence_value(labeller.sequence, position)
       end
 
-      def join_hierarchical(parent_hier, raw)
+      def join_hierarchical(parent_hier, raw, separator = ".")
         return parent_hier if parent_hier && raw.nil?
         return raw if parent_hier.nil?
 
-        "#{parent_hier}.#{raw}"
+        "#{parent_hier}#{separator}#{raw}"
       end
 
       # MN 112 step 3: template selection (the first condition that
@@ -278,6 +283,7 @@ module Kaleidl
         {
           n: entry.raw_value,
           pn: entry.parent_hier,
+          h: entry.hierarchical,
           parent: entry.carrier_entry&.global,
           labels: @labels,
         }

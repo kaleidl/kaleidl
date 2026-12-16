@@ -20,6 +20,7 @@ module Kaleidl
     attribute :context, :string
     attribute :type, :string
     attribute :parent, :string
+    attribute :hierarchical_separator, :string
     attribute :template, Kaleidl::LabelTemplate, collection: true
     attribute :global_template, Kaleidl::LabelTemplate, collection: true
     attribute :definition, :string
@@ -30,6 +31,7 @@ module Kaleidl
       map "context", to: :context
       map "type", to: :type
       map "parent", to: :parent
+      map "hierarchical_separator", to: :hierarchical_separator
       map "template", to: :template
       map "global_template", to: :global_template
       map "definition", to: :definition

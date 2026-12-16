@@ -19,6 +19,12 @@ line continues unbroken.
   `ResolutionError` — the MN 112 "Label catalog messages" and "Error
   reporting" clauses.
 - `CONTRIBUTING.md` and `SECURITY.md`.
+- `Labeller#hierarchical_separator` and the `%h` hierarchical-path
+  placeholder (MN 112 "Hierarchical paths"): the separator written
+  between a labeller's value and a descendant's value when the
+  hierarchical path extends it (default `.`), and the placeholder
+  rendering that path. A lettered-part scheme declares `" "` and gets
+  "A 1", "A 1.1" — the mixed ancestor join (kaleidl-ruby#28).
 
 ### Changed
 
