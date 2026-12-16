@@ -435,9 +435,13 @@ expansion (Annex Z → Annex AA) that isodoc implements is bijective
 (spreadsheet-style) decomposition, which is what the engine applies
 when `cycle_length` is present.
 
-8. *`append_suffix` expansion*. The expansion result after the
-character set is exhausted is underdefined; the engine appends cycling
-suffix characters symmetrically to `prepend_prefix`.
+8. *`append_suffix` expansion*. RESOLVED 2026-12-16 by spec amendment
+(metanorma/docs#30): the expansion rules are defined for any position
+past the character list using the pass number `k`, the character index
+`i` and the prefix/suffix pool (`expansion_prefix`, or the characters
+when absent) indexed by `(k - 1) mod m`; `append_suffix` writes the pool
+character after the character at `i`, symmetric to `prepend_prefix`, and
+`none` is a runtime error.
 
 9. *NumericSequence `format` attribute*. RESOLVED: profile-defined
 sequence instances are supported by the profile syntax — an `.lml`
