@@ -44,6 +44,7 @@ module Kaleidl
   autoload :ProfileLoader, "kaleidl/profile_loader"
 
   # Default sequences provided by the runtime (MN 112 "NumericSequence")
+  autoload :Builtins, "kaleidl/builtins"
   autoload :Sequences, "kaleidl/sequences"
 
   # Labeling engine

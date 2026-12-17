@@ -15,7 +15,7 @@ module Kaleidl
   # `ref` mapping carries no other key and a string value, and every
   # reference resolves to a declared instance or a built-in sequence.
   class YamlLoader
-    SCHEMA = "mn112/1"
+    SCHEMA = Kaleidl::Builtins.profile_schema
 
     class << self
       def load(text)
@@ -102,7 +102,7 @@ module Kaleidl
       type = raw["type"]
       properties = raw["properties"] || {}
       raise Kaleidl::ParseError, "instance name must be a non-empty string" unless name.is_a?(String) && !name.empty?
-      unless ProfileLoader::CLASS_FOR_BASE.key?(type)
+      unless Kaleidl::Builtins.profile_instance_types.include?(type)
         raise Kaleidl::ParseError,
               "instance #{name.inspect} realizes unknown model #{type.inspect}"
       end

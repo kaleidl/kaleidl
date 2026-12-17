@@ -274,12 +274,15 @@ the enclosed numerals fall back to plain decimals, and the letter-numeral
 traditions keep summing their letters, as the Roman formatter repeats M
 above 3999.
 
-Where the families live: this gem's registry,
-`lib/kaleidl/sequences/registry.rb`, carries the fifteen in the first
-table; the fifteen amended families and the four national-standards
-character sequences are carried by the conformance core
-(kaleidl/kaleidl-rs) and the runtimes built on it — kaleidl-ruby,
-kaleidl-py — and by kaleidl-ts.
+Where the families live: all thirty-four definitions are configuration,
+not code — one runtime-independent `builtins.json` (schema
+`mn112-builtins/1`, the SSOT in kaleidl-testsuite `data/builtins.json`)
+holds the default sequences, the format rules they render (additive
+tables, positional zeroes, enclosed ranges, CJK compound tables,
+Ethiopic marks) and the default English label vocabulary. Every runtime
+vendors that same file and loads it: this gem at
+`lib/kaleidl/builtins.json`, the core and kaleidl-ts at
+`src/builtins.json`, the Python port at `python/kaleidl/builtins.json`.
 
 Instance knobs: `NumericSequence` carries `initial_value`, `increment`,
 `cycle_length`, `base_sequence`, `format`; `CharacterSequence` carries
