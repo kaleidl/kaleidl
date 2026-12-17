@@ -9,6 +9,11 @@ line continues unbroken.
 
 ### Added
 
+- LML profiles also accept the lutaml-lml `isa Type;` body statement
+  form (quoted or bare instance names) through the unified sealed
+  `lml.parg` grammar, alongside the MN 112 `instance Name < Type` and
+  `Type "Name"` headers; a header `< Type` takes precedence and the
+  last `isa` wins (ambiguity 11 resolved).
 - CLDR cardinal plural categories in Fluent label catalogs: the reserved
   `_locale` catalog entry (default `"en"`) selects the locale's CLDR
   plural table, so a selector matches an exact value first, then the
