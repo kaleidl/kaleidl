@@ -25,6 +25,10 @@ line continues unbroken.
   hierarchical path extends it (default `.`), and the placeholder
   rendering that path. A lettered-part scheme declares `" "` and gets
   "A 1", "A 1.1" — the mixed ancestor join (kaleidl-ruby#28).
+- `ContentElement#number`: explicit element numbers are used verbatim as
+  the element's sequence value and chain into descendants' hierarchical
+  labels; an all-digit number moves the counter, any other leaves it
+  (`Label#position` stays nil for explicit-numbered elements).
 
 ### Changed
 

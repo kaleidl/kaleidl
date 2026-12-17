@@ -58,6 +58,7 @@ module Kaleidl
         end
         @plan = []
         @totals = Hash.new(0)
+        @counts = Hash.new(0)
         @result = Result.new
       end
 
@@ -67,6 +68,7 @@ module Kaleidl
         @result = Result.new
         @plan = []
         @totals = Hash.new(0)
+        @counts = Hash.new(0)
         walk(root, [])
         render
         @result
@@ -161,8 +163,18 @@ module Kaleidl
         # path (default "."). A lettered-part labeller declares " ".
         separator = parent&.labeller&.hierarchical_separator
         separator = "." if separator.nil?
-        position = increment_counter(label_carrier, labeller, parent_hier)
-        raw = sequence_raw(labeller, position)
+        # An element with an explicit number uses it verbatim as its
+        # sequence value and takes no sequence position; an all-digit
+        # number still moves the counter so the next sibling follows on
+        # from it.
+        if element.number.nil?
+          position = increment_counter(label_carrier, labeller, parent_hier)
+          raw = sequence_raw(labeller, position)
+        else
+          take_explicit(label_carrier, labeller, parent_hier, element.number)
+          position = nil
+          raw = element.number
+        end
         entry = Entry.new(
           element: element,
           type: element.type.to_s,
@@ -221,8 +233,18 @@ module Kaleidl
       def increment_counter(carrier, labeller, parent_hier)
         key = counter_key(carrier[:element].object_id,
           @resolved.instance_name_of(labeller), parent_hier)
+        @counts[key] += 1
         @totals[key] += 1
         @totals[key]
+      end
+
+      def take_explicit(carrier, labeller, parent_hier, number)
+        key = counter_key(carrier[:element].object_id,
+          @resolved.instance_name_of(labeller), parent_hier)
+        @counts[key] += 1
+        if number.match?(/\A[0-9]+\z/)
+          @totals[key] = number.to_i
+        end
       end
 
       def counter_key(carrier_id, labeller_name, parent_hier)
@@ -249,7 +271,7 @@ module Kaleidl
       def render
         @plan.each do |entry|
           labeller = entry.labeller
-          total = @totals.fetch(counter_key(entry.carrier_object_id,
+          total = @counts.fetch(counter_key(entry.carrier_object_id,
             entry.labeller_name, entry.parent_hier), 1)
           local_template = select_template(Array(labeller.template), total)
           raise Kaleidl::ResolutionError,

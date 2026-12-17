@@ -21,6 +21,11 @@ module Kaleidl
     attribute :label_context, :string
     attribute :children, Kaleidl::ContentElement, collection: true
     attribute :definition, :string
+    # An explicit number the host sets on the element (an author's
+    # `number="3bis"` or `number="0"`). Used verbatim as the element's
+    # sequence value; an all-digit number moves the counter so the next
+    # sibling follows on from it, any other leaves the counter alone.
+    attribute :number, :string
 
     hsh do
       map "id", to: :id
@@ -28,6 +33,7 @@ module Kaleidl
       map "label_context", to: :label_context
       map "children", to: :children
       map "definition", to: :definition
+      map "number", to: :number
     end
 
     def initialize(*args, **kwargs, &block)
