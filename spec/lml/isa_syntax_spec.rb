@@ -52,6 +52,16 @@ RSpec.describe Kaleidl::Lml::Parser do
     expect(load(lml_syntax).style.name).to eq("S")
   end
 
+  it "parses the `isa` spelling with bare instance names" do
+    bare = lml_syntax.gsub(/instance "([^"]+)" \{/, 'instance \1 {')
+    expect(load(bare).style.name).to eq("S")
+  end
+
+  it "keeps the header `<` base when a body `isa` is also present" do
+    both = mn112_syntax.sub("instance S < LabelStyle {", "instance S < LabelStyle {\n  isa Labeller;")
+    expect(load(both).style.name).to eq("S")
+  end
+
   it "produces equivalent profiles from both spellings" do
     a = load(mn112_syntax)
     b = load(lml_syntax)

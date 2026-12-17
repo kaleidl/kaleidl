@@ -469,13 +469,12 @@ instance names with `<` inheritance (`instance Foo < Bar`); the
 released LutaML grammar (lutaml-lml, RS 3001) spells inheritance as a
 body statement (`isa Bar;`) with quoted instance names. The pure-Ruby
 LML parser accepts both spellings plus the quoted-name `Type "Name"`
-header; the sealed LML grammar the core and the ports use accepts the
-MN 112 `<` header and the `Type "Name"` header, not the `isa` body
-statement — a profile in the `isa` body form loads in the reference gem
-only until the grammars unify. The bundled profiles keep the MN 112
-spelling. Full grammar unification — extending the RS 3001 grammar
-with `<` inheritance, or amending MN 112 to `isa` — remains a
-language-level decision on the lutaml-lml side.
+header; the sealed LML grammar (parsanol/grammars `lml.parg`) now
+accepts all of them too — the `instance Name < Type` and `Type "Name"`
+headers and the `isa Type;` body statement (with quoted or bare
+instance names) — so the core and the ports load any of the forms. The
+bundled profiles keep the MN 112 spelling; a header `< Type` takes
+precedence if a body `isa` is also present, and the last `isa` wins.
 
 12. *Counter restart for notes in subclauses*. RESOLVED 2026-11-26 by
 engine evidence: isodoc's `note_anchor_names`/`example_anchor_names`
