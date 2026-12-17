@@ -10,17 +10,6 @@ module Kaleidl
   # substitutes labeller template references with the referenced
   # template instances.
   class ProfileLoader
-    CLASS_FOR_BASE = {
-      "LabelStyle" => -> { Kaleidl::LabelStyle },
-      "LabelContext" => -> { Kaleidl::LabelContext },
-      "Labeller" => -> { Kaleidl::Labeller },
-      "LabelTemplate" => -> { Kaleidl::LabelTemplate },
-      "NumericSequence" => -> { Kaleidl::NumericSequence },
-      "CharacterSequence" => -> { Kaleidl::CharacterSequence },
-      "ContentElement" => -> { Kaleidl::ContentElement },
-      "Label" => -> { Kaleidl::Label },
-    }.freeze
-
     BUILTIN_SEQUENCE_NAMES = Sequences::Registry.defaults.keys.freeze
 
     class << self
@@ -127,12 +116,12 @@ module Kaleidl
         raise Kaleidl::ParseError,
           "instance #{name.inspect} declares no base class"
       end
-      unless (klass = CLASS_FOR_BASE[instance.base]&.call)
+      unless Kaleidl::Builtins.profile_instance_types.include?(instance.base)
         raise Kaleidl::ParseError,
           "instance #{name.inspect} extends unknown base class " \
           "#{instance.base.inspect}"
       end
-      klass
+      Kaleidl.const_get(instance.base, false)
     end
 
     # Labeller template references are substituted with the referenced

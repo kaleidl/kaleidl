@@ -29,6 +29,10 @@ line continues unbroken.
   the element's sequence value and chain into descendants' hierarchical
   labels; an all-digit number moves the counter, any other leaves it
   (`Label#position` stays nil for explicit-numbered elements).
+- Built-in sequences, labeling formats and the default label vocabulary
+  are configuration loaded from the shared runtime-independent
+  `builtins.json` (mn112-builtins/1 SSOT), vendored byte-identical across
+  the fleet; no sequence tables or format tables are hard-coded.
 
 ### Changed
 

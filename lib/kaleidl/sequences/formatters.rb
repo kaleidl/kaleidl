@@ -3,53 +3,58 @@
 module Kaleidl
   module Sequences
     # Labeling formats: renders a 1-based numeric value in a particular
-    # alphanumeric system (MN 112 "labeling format").
+    # alphanumeric system (MN 112 "labeling format"). The rules are
+    # data-driven from the shared builtins.json definitions.
     module Formatters
-      ROMAN_PAIRS = [
-        [1000, "M"], [900, "CM"], [500, "D"], [400, "CD"], [100, "C"],
-        [90, "XC"], [50, "L"], [40, "XL"], [10, "X"], [9, "IX"],
-        [5, "V"], [4, "IV"], [1, "I"],
-      ].freeze
-
-      UNITS = {
-        "chinese" => %w[零 一 二 三 四 五 六 七 八 九],
-        "japanese" => %w[零 一 二 三 四 五 六 七 八 九],
-        "korean" => %w[영 일 이 삼 사 오 육 칠 팔 구],
-      }.freeze
-      SMALL_TEN = { "chinese" => "十", "japanese" => "十", "korean" => "십" }.freeze
-      SMALL_HUNDRED = { "chinese" => "百", "japanese" => "百", "korean" => "백" }.freeze
-      SMALL_THOUSAND = { "chinese" => "千", "japanese" => "千", "korean" => "천" }.freeze
-
       module_function
 
       # Renders the 1-based integer `number` in the given format.
       #
-      # @param format [String] decimal, roman_upper, roman_lower,
-      #   alpha_upper, alpha_lower, arabic_indic, chinese, japanese,
-      #   korean
+      # @param format [String] a labeling format name
       # @param number [Integer] a positive 1-based value
       # @raise [Kaleidl::Error] on unknown format or non-positive value
       def format(format, number)
         raise Kaleidl::Error, "sequence value must be positive, got #{number}" if number.to_i < 1
 
-        case format
+        spec = Kaleidl::Builtins.formats[format]
+        raise Kaleidl::Error, "unknown labeling format: #{format.inspect}" unless spec
+
+        case spec["kind"]
         when "decimal" then number.to_s
-        when "roman_upper" then roman(number)
-        when "roman_lower" then roman(number).downcase
-        when "alpha_upper" then alpha(number)
-        when "alpha_lower" then alpha(number).downcase
-        when "arabic_indic" then arabic_indic(number)
-        when "chinese", "japanese", "korean" then east_asian(format, number)
+        when "additive"
+          out = additive(number, spec["table"])
+          spec["lowercase"] ? out.downcase : out
+        when "bijective_alpha" then bijective_alpha(number, spec)
+        when "positional" then positional(spec["zero"], number)
+        when "enclosed" then enclosed_number(spec, number)
+        when "cjk" then east_asian_config(spec, number)
+        when "ethiopic" then ethiopic_config(spec, number)
         else
           raise Kaleidl::Error, "unknown labeling format: #{format.inspect}"
         end
       end
 
       def roman(number)
+        Formatters.format("roman_upper", number)
+      end
+
+      def alpha(number)
+        Formatters.format("alpha_upper", number)
+      end
+
+      def arabic_indic(number)
+        Formatters.format("arabic_indic", number)
+      end
+
+      def east_asian(format, number)
+        Formatters.format(format, number)
+      end
+
+      def additive(number, table)
         result = +""
         n = number
-        ROMAN_PAIRS.each do |value, letters|
-          while n >= value
+        table.each do |value, letters|
+          while n >= value && value.positive?
             result << letters
             n -= value
           end
@@ -57,47 +62,98 @@ module Kaleidl
         result
       end
 
-      # Spreadsheet-style letters: 1 -> A ... 26 -> Z, 27 -> AA.
-      def alpha(number)
-        Kaleidl::Sequences.digits(number, 26)
-          .map { |d| (64 + d).chr }
-          .join
+      def bijective_alpha(number, spec)
+        radix = spec["radix"] || 26
+        first = spec["first"] || 65
+        Kaleidl::Sequences.digits(number, radix).map do |digit|
+          (first + digit - 1).chr(Encoding::UTF_8)
+        end.join
       end
 
-      def arabic_indic(number)
-        number.to_s.tr("0123456789", "٠١٢٣٤٥٦٧٨٩")
+      def positional(zero, number)
+        number.to_s.each_char.map { |d| (zero + d.to_i).chr(Encoding::UTF_8) }.join
       end
 
-      # East-Asian numerals up to 9999: compound tens, hundreds and
-      # thousands (十, 百, 千 / 십, 백, 천). The leading unit is dropped
-      # before the tens marker only (十, not 一十), while hundreds and
-      # thousands keep the unit (一百, 一千) per formal CJK numbering.
-      # Internal zeros are not marked (108 -> 一百八), matching
-      # document-numbering practice.
-      def east_asian(format, number)
-        units = UNITS.fetch(format)
-        thousands, rest_thousands = number.divmod(1000)
-        hundreds, rest_hundreds = rest_thousands.divmod(100)
-        tens, ones = rest_hundreds.divmod(10)
+      def enclosed_number(spec, number)
+        Array(spec["ranges"]).each do |from, to, base|
+          next unless number.between?(from, to)
 
+          return (base + number - from).chr(Encoding::UTF_8)
+        end
+        rendered = Formatters.format(spec["fallback_format"] || "decimal", number)
+        template = spec["fallback_template"]
+        template ? template.gsub("{value}", rendered) : rendered
+      end
+
+      def east_asian_config(spec, number)
+        units = Array(spec["units"])
+        markers = [spec["thousand"], spec["hundred"], spec["ten"]]
+        group_markers = Array(spec["groups"])
+        mandatory = spec["mandatory_unit_on_tens"] ? true : false
+        zero_on_empty = spec["zero_on_empty_position"] ? true : false
+        groups = cjk_groups(number)
         out = +""
-        out << compound(units, thousands, SMALL_THOUSAND.fetch(format),
-          drop_single_unit: false) if thousands.positive?
-        out << compound(units, hundreds, SMALL_HUNDRED.fetch(format),
-          drop_single_unit: false) if hundreds.positive?
-        out << compound(units, tens, SMALL_TEN.fetch(format),
-          drop_single_unit: true) if tens.positive?
-        out << units[ones] if ones.positive?
+        empty_position = false
+        groups.each_with_index do |group, index|
+          next if group.zero?
+
+          digits = [group / 1000, group / 100 % 10, group / 10 % 10, group % 10]
+          digits.each_with_index do |digit, position|
+            if digit.zero?
+              empty_position = true unless out.empty?
+              next
+            end
+            out << units[0].to_s if empty_position && zero_on_empty
+            empty_position = false
+            out << if position < 3
+                     compound(units, digit, markers[position],
+                              drop_single_unit: position == 2 && !mandatory)
+                   else
+                     units[digit].to_s
+                   end
+          end
+          group_index = groups.length - index - 1
+          out << group_markers[[group_index - 1, group_markers.length - 1].min].to_s if group_index.positive? && !group_markers.empty?
+        end
         out
       end
 
-      def compound(units, count, marker, drop_single_unit: true)
-        prefix = if count == 1 && drop_single_unit
-          ""
-        else
-          units[count]
+      def cjk_groups(number)
+        groups = []
+        rest = number
+        while rest.positive?
+          groups.unshift(rest % 10_000)
+          rest /= 10_000
         end
+        groups
+      end
+
+      def compound(units, count, marker, drop_single_unit: true)
+        prefix = count == 1 && drop_single_unit ? "" : units[count]
         "#{prefix}#{marker}"
+      end
+
+      def ethiopic_config(spec, number)
+        return ethiopic_mark(number, 10_000, spec["ten_thousand_mark"], spec) if number >= 10_000
+        return ethiopic_mark(number, 100, spec["hundred_mark"], spec) if number >= 100
+
+        units = Array(spec["units"])
+        tens = Array(spec["tens"])
+        out = +""
+        tens_digit, ones = number.divmod(10)
+        out << tens[tens_digit - 1].to_s if tens_digit.positive?
+        out << units[ones - 1].to_s if ones.positive?
+        out
+      end
+
+      def ethiopic_mark(number, scale, mark, spec)
+        out = +""
+        count = number / scale
+        out << ethiopic_config(spec, count) if count > 1
+        out << mark.to_s
+        rest = number % scale
+        out << ethiopic_config(spec, rest) if rest.positive?
+        out
       end
     end
   end
