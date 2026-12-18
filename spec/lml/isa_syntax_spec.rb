@@ -62,6 +62,17 @@ RSpec.describe Kaleidl::Lml::Parser do
     expect(load(both).style.name).to eq("S")
   end
 
+  it "rejects a quoted `isa` type (the type is a bare identifier)" do
+    expect { load('instance S { isa "LabelStyle"; }') }.to raise_error(Kaleidl::ParseError)
+  end
+
+  it "accepts the `instance` and `isa` keywords case-insensitively" do
+    upper = mn112_syntax.gsub("instance ", "Instance ")
+    expect(load(upper).style.name).to eq("S")
+    upper_isa = mn112_syntax.sub("instance S < LabelStyle {", "Instance S { ISA LabelStyle;")
+    expect(load(upper_isa).style.name).to eq("S")
+  end
+
   it "produces equivalent profiles from both spellings" do
     a = load(mn112_syntax)
     b = load(lml_syntax)
