@@ -15,8 +15,9 @@ line continues unbroken.
   integers (descending sequence increments, condition thresholds) parse
   as numbers, the `definition` shorthand is limited to the `definition`
   key, `definition = "..."` is an ordinary assignment, inline blocks
-  accept attributes only (an `isa` inside one is rejected), and
-  strings are single-line (a raw control character is rejected).
+  accept attributes only (an `isa` inside one is rejected), strings are
+  single-line (a raw control character is rejected), and only `//` line
+  comments are accepted (C-style block comments are rejected).
 - LML profiles also accept the lutaml-lml `isa Type;` body statement
   form (quoted or bare instance names) through the unified sealed
   `lml.parg` grammar, alongside the MN 112 `instance Name < Type` and

@@ -228,7 +228,7 @@ module Kaleidl
       end
 
       # Turns `.lml` source text into a flat token stream. `//` line
-      # comments and `/* */` block comments are dropped.
+      # comments are dropped.
       class Lexer
         def initialize(text)
           @text = text.to_s
@@ -283,8 +283,6 @@ module Kaleidl
               @pos += 1
             elsif @text[@pos, 2] == "//"
               skip_until_newline
-            elsif @text[@pos, 2] == "/*"
-              skip_block_comment
             else
               break
             end
@@ -295,14 +293,6 @@ module Kaleidl
           while @pos < @size && @text[@pos] != "\n"
             @pos += 1
           end
-        end
-
-        def skip_block_comment
-          @pos += 2
-          until eos? || @text[@pos, 2] == "*/"
-            @pos += 1
-          end
-          @pos += 2 unless eos?
         end
 
         def lex_string
