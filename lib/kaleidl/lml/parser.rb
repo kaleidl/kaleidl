@@ -173,11 +173,7 @@ module Kaleidl
           advance[1]
         when :ident
           ident = advance[1]
-          case ident
-          when "true" then true
-          when "false" then false
-          when "null" then nil
-          when "ref"
+          if ident == "ref"
             # MN 112 LML realization reference: ref:(Name) — equivalent
             # to the draft syntax's bare identifier, recorded as a
             # reference either way.
@@ -188,7 +184,9 @@ module Kaleidl
             @current_refs << name
             name
           else
-            # Draft syntax bare reference (e.g. `sequence = Foo`).
+            # Bare identifier reference (e.g. `sequence = Foo`), including
+            # the bare words true/false/null — the sealed grammar treats
+            # all of them as symbols.
             @current_refs << ident
             ident
           end

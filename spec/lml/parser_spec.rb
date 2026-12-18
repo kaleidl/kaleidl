@@ -42,10 +42,11 @@ RSpec.describe Kaleidl::Lml::Parser do
       expect(negative.instances.first.attributes["increment"]).to eq(-1)
     end
 
-    it "parses boolean and null values" do
+    it "parses true, false and null as bare references" do
       attrs = document.instances.first.attributes
-      expect(attrs["flag"]).to be(true)
-      expect(attrs["nothing"]).to be_nil
+      expect(attrs["flag"]).to eq("true")
+      expect(attrs["nothing"]).to eq("null")
+      expect(document.instances.first.references).to include("true", "null")
     end
 
     it "parses bare references as strings" do

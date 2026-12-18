@@ -9,6 +9,9 @@ line continues unbroken.
 
 ### Added
 
+- The pure-Ruby LML parser parses bare `true`, `false` and `null` as
+  symbol references — matching the sealed grammar's value space (no
+  boolean or null literals).
 - The LML parser rejects a quoted `isa` type (the type is a bare
   identifier) and accepts the `instance` and `isa` keywords
   case-insensitively, matching the sealed `lml.parg` grammar; negative
