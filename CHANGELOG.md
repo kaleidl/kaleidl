@@ -9,6 +9,10 @@ line continues unbroken.
 
 ### Added
 
+- `Labeller#parent_separator`: the separator written between the
+  parent's hierarchical path and this labeller's own value, overriding
+  the parent's `hierarchical_separator`; a figure labeller declares
+  `"-"` so subfigures read "1-1".
 - The pure-Ruby LML parser parses bare `true`, `false` and `null` as
   symbol references — matching the sealed grammar's value space (no
   boolean or null literals).
