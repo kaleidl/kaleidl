@@ -135,7 +135,7 @@ module Kaleidl
         token = advance
         raise ParseError, "unexpected token #{token.inspect} in instance body" unless token
 
-        if token == [:ident, "definition"]
+        if token == [:ident, "definition"] && peek != [:punct, "="]
           attributes["definition"] = parse_definition
         elsif token[1].casecmp?("isa") && peek != [:punct, "="]
           @pending_isa = expect(:ident)[1]
