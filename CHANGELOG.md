@@ -14,7 +14,8 @@ line continues unbroken.
   case-insensitively, matching the sealed `lml.parg` grammar; negative
   integers (descending sequence increments, condition thresholds) parse
   as numbers, the `definition` shorthand is limited to the `definition`
-  key, and `definition = "..."` is an ordinary assignment.
+  key, `definition = "..."` is an ordinary assignment, and inline
+  blocks accept attributes only (an `isa` inside one is rejected).
 - LML profiles also accept the lutaml-lml `isa Type;` body statement
   form (quoted or bare instance names) through the unified sealed
   `lml.parg` grammar, alongside the MN 112 `instance Name < Type` and

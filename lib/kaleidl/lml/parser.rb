@@ -123,21 +123,21 @@ module Kaleidl
         end
       end
 
-      def parse_body
+      def parse_body(allow_isa: true)
         attributes = {}
         until (@pos >= @tokens.size || peek == [:punct, "}"])
-          parse_body_entry(attributes)
+          parse_body_entry(attributes, allow_isa)
         end
         attributes
       end
 
-      def parse_body_entry(attributes)
+      def parse_body_entry(attributes, allow_isa = true)
         token = advance
         raise ParseError, "unexpected token #{token.inspect} in instance body" unless token
 
         if token == [:ident, "definition"] && peek != [:punct, "="]
           attributes["definition"] = parse_definition
-        elsif token[1].casecmp?("isa") && peek != [:punct, "="]
+        elsif allow_isa && token[1].casecmp?("isa") && peek != [:punct, "="]
           @pending_isa = expect(:ident)[1]
           advance if peek && peek == [:punct, ";"]
         else
@@ -222,7 +222,7 @@ module Kaleidl
 
       def parse_map
         expect(:punct, "{")
-        attributes = parse_body
+        attributes = parse_body(allow_isa: false)
         expect(:punct, "}")
         attributes
       end
