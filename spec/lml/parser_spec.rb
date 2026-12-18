@@ -162,19 +162,23 @@ RSpec.describe Kaleidl::Lml::Parser do
     end
   end
 
-  context "with block comments" do
+  context "with comments" do
     let(:source) do
       <<~LML
-        /* block
-           comment */
+        // leading comment
         instance Foo < Bar {
           x = 1 // trailing comment
         }
       LML
     end
 
-    it "strips block and trailing comments" do
+    it "strips line comments" do
       expect(document.instances.first.attributes["x"]).to eq(1)
+    end
+
+    it "rejects C-style block comments like the sealed grammar" do
+      expect { described_class.parse("/* block */\ninstance Foo < Bar { x = 1 }") }
+        .to raise_error(Kaleidl::ParseError)
     end
   end
 
