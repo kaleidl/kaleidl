@@ -112,6 +112,12 @@ RSpec.describe Kaleidl::Lml::Parser do
         "type" => "element_count_gt", "threshold" => 1
       )
     end
+
+    it "rejects an isa statement inside the nested map" do
+      expect {
+        described_class.parse("instance T < LabelTemplate {\n  condition = { isa Base }\n}")
+      }.to raise_error(Kaleidl::ParseError)
+    end
   end
 
   context "with definition blocks" do
