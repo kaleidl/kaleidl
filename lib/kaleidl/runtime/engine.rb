@@ -161,7 +161,10 @@ module Kaleidl
         # MN 112 Labeller#hierarchical_separator: the separator written
         # after the parent entry's labeller value in the hierarchical
         # path (default "."). A lettered-part labeller declares " ".
-        separator = parent&.labeller&.hierarchical_separator
+        # This labeller's own `parent_separator` overrides it, so an
+        # asset can join "1-1" under a clause whose subclauses stay "1.1".
+        separator = labeller.parent_separator
+        separator = parent&.labeller&.hierarchical_separator if separator.nil?
         separator = "." if separator.nil?
         # An element with an explicit number uses it verbatim as its
         # sequence value and takes no sequence position; an all-digit
