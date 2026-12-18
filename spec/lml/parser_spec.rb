@@ -55,6 +55,16 @@ RSpec.describe Kaleidl::Lml::Parser do
     it "strips comments" do
       expect(document.instances.first.attributes).not_to include("a")
     end
+
+    it "accepts definition = value as an ordinary assignment" do
+      doc = described_class.parse('instance A < T { definition = "ordinary" }')
+      expect(doc.instances.first.attributes["definition"]).to eq("ordinary")
+    end
+
+    it "rejects the shorthand on a non-definition attribute" do
+      expect { described_class.parse('instance A < T { name "x" }') }
+        .to raise_error(Kaleidl::ParseError)
+    end
   end
 
   context "with lists" do
