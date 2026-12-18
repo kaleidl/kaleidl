@@ -313,6 +313,8 @@ module Kaleidl
             if ch == "\\"
               @pos += 1
               buffer << unescape
+            elsif ch.ord < 0x20
+              raise ParseError, "control character in string at offset #{@pos}"
             else
               buffer << ch
               @pos += 1
