@@ -9,6 +9,11 @@ line continues unbroken.
 
 ### Added
 
+- The LML parser rejects a quoted `isa` type (the type is a bare
+  identifier) and accepts the `instance` and `isa` keywords
+  case-insensitively, matching the sealed `lml.parg` grammar; negative
+  integers (descending sequence increments, condition thresholds) parse
+  as numbers.
 - LML profiles also accept the lutaml-lml `isa Type;` body statement
   form (quoted or bare instance names) through the unified sealed
   `lml.parg` grammar, alongside the MN 112 `instance Name < Type` and

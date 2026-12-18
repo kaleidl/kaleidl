@@ -37,6 +37,11 @@ RSpec.describe Kaleidl::Lml::Parser do
       expect(document.instances.first.attributes["count"]).to eq(3)
     end
 
+    it "parses negative integers" do
+      negative = described_class.parse("instance A < NumericSequence {\n  increment = -1\n}\n")
+      expect(negative.instances.first.attributes["increment"]).to eq(-1)
+    end
+
     it "parses boolean and null values" do
       attrs = document.instances.first.attributes
       expect(attrs["flag"]).to be(true)

@@ -18,9 +18,10 @@ module Kaleidl
     #     }
     #
     # The MN 112 profile syntax uses unquoted instance names and `<`
-    # inheritance, which the released LutaML grammar (lutaml-lml) does
-    # not accept; this parser covers that draft syntax plus the generic
-    # value forms above.
+    # inheritance; the released LutaML grammar (lutaml-lml) spells
+    # inheritance as an `isa Base;` body statement with quoted instance
+    # names. This parser accepts both spellings, the `Type "Name"` header
+    # and the generic value forms above.
     class Parser
       def self.parse(text)
         new(text).parse
@@ -66,7 +67,7 @@ module Kaleidl
         token = advance
         raise ParseError, "expected an instance declaration, got #{token.inspect}" unless token&.first == :ident
 
-        if token == [:ident, "instance"]
+        if token[1].casecmp?("instance")
           parse_typed_instance(nil)
         elsif peek && peek.first == :string
           # MN 112 LML realization form: `Type "Name" { ... }`
@@ -136,8 +137,8 @@ module Kaleidl
 
         if token == [:ident, "definition"]
           attributes["definition"] = parse_definition
-        elsif token == [:ident, "isa"]
-          @pending_isa = parse_name
+        elsif token[1].casecmp?("isa") && peek != [:punct, "="]
+          @pending_isa = expect(:ident)[1]
           advance if peek && peek == [:punct, ";"]
         else
           raise ParseError, "expected attribute name, got #{token.inspect}" unless token[0] == :ident
