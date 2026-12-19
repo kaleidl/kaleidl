@@ -364,8 +364,11 @@ figure labeled by the annex figure labeller for a subfigure).
 ancestor path with the separator of the labeller whose value precedes
 each boundary (`Labeller#hierarchical_separator`, default `.`), and `%h`
 renders that path. A lettered-part labeller declaring `" "` with a `%h`
-clause template gives the mixed ancestor join: `A`, `A 1`, `A 1.1`
-(MN 112 "Hierarchical paths").
+clause template gives the mixed ancestor join: `A`, `A 1`, `A 1.1`.
+A labeller may override the boundary with its own
+`Labeller#parent_separator`: a subfigure labeller declaring `"-"` joins
+its parent path with a hyphen (`1-1`, `1-1-1`) while subclauses stay
+`1.1` (MN 112 "Hierarchical paths").
 
 * *`%parent` / `%self`*. The rendered global label of the context
 element anchoring the labeller's counter frame, and the element's own
