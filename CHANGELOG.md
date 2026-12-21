@@ -9,6 +9,13 @@ line continues unbroken.
 
 ### Added
 
+- `Kaleidl::Profile#to_lml` and `Kaleidl::Lml::Writer`: serialize a loaded
+  profile back to a canonical LML document — `instance Name < Type`
+  headers, `ref:(Name)` references, quoted strings, integers, arrays,
+  inline blocks and multiline definition prose. The output parses back to
+  the same instance data through `ProfileLoader.load_lml`, from either
+  realization (kaleidl/kaleidl#84). `Lml::Instance` now records
+  `reference_paths` alongside `references`.
 - `Labeller#parent_separator`: the separator written between the
   parent's hierarchical path and this labeller's own value, overriding
   the parent's `hierarchical_separator`; a figure labeller declares

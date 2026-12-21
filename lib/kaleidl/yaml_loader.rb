@@ -112,18 +112,20 @@ module Kaleidl
       end
 
       @current_refs = []
+      @current_ref_paths = []
       Lml::Instance.new(
         name: name,
         base: type,
         attributes: convert_properties(properties, name),
         references: @current_refs.uniq,
+        reference_paths: @current_ref_paths.uniq,
       )
     end
 
     # `{ref: Name}` mappings become the referenced name, the same
     # representation the LML realization yields for a bare reference,
     # and are recorded for the loader's resolution check.
-    def convert_properties(value, instance_name)
+    def convert_properties(value, instance_name, path = [])
       case value
       when Hash
         if value.key?("ref")
@@ -139,12 +141,17 @@ module Kaleidl
                   "value is not a string"
           end
           @current_refs << ref
+          @current_ref_paths << path.join(".")
           ref
         else
-          value.transform_values { |v| convert_properties(v, instance_name) }
+          value.each_with_object({}) do |(key, nested), out|
+            out[key] = convert_properties(nested, instance_name, path + [key])
+          end
         end
       when Array
-        value.map { |v| convert_properties(v, instance_name) }
+        value.each_with_index.map do |nested, index|
+          convert_properties(nested, instance_name, path + [index])
+        end
       else
         value
       end

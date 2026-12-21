@@ -98,6 +98,7 @@ module Kaleidl
         sequences: select_models(built, Kaleidl::NumericSequence, Kaleidl::CharacterSequence),
         elements: select_models(built, Kaleidl::ContentElement),
         labels: select_models(built, Kaleidl::Label),
+        lml_instances: instances,
       )
     end
 

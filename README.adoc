@@ -53,6 +53,19 @@ its YAML realization):
 profile = Kaleidl.load_profile("my_flavor.lml")
 ----
 
+A loaded profile writes back to the canonical LML realization:
+
+[source,ruby]
+----
+lml = profile.to_lml
+reparsed = Kaleidl::ProfileLoader.load_lml(lml)
+----
+
+`Profile#to_lml` emits `instance Name < Type { ... }` headers, `ref:(Name)`
+references, quoted strings, integers, bracketed arrays, inline blocks for
+conditions and a prose block for a multiline definition. The output parses
+back to the same instance data, from either realization.
+
 The host declares where each labeling scope begins: an element carrying
 `label_context` associates its subtree with a profile context, and
 descendants inherit the nearest declaration. The same element type
