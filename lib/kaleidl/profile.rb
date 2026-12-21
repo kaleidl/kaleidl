@@ -9,7 +9,7 @@ module Kaleidl
     attr_reader :style
 
     def initialize(style:, labellers: {}, contexts: {}, templates: {},
-      sequences: {}, elements: {}, labels: {})
+      sequences: {}, elements: {}, labels: {}, lml_instances: [])
       @style = style
       @labellers = labellers
       @contexts = contexts
@@ -17,6 +17,20 @@ module Kaleidl
       @sequences = sequences
       @elements = elements
       @labels = labels
+      @lml_instances = lml_instances
+    end
+
+    # The profile as an LML document (the canonical
+    # `instance Name < Type { ... }` form). The output parses back to
+    # the same instance data: `Kaleidl::ProfileLoader.load_lml(to_lml)`
+    # hydrates the same models.
+    def to_lml
+      if @lml_instances.empty?
+        raise Kaleidl::Error,
+          "profile has no parsed LML instances to serialize"
+      end
+
+      Lml::Writer.write(@lml_instances)
     end
 
     def labeller(name)

@@ -9,13 +9,15 @@ module Kaleidl
     # positions that were references (bare identifiers or `ref:(Name)`
     # forms) so the loader can verify they resolve.
     class Instance
-      attr_reader :name, :base, :attributes, :references
+      attr_reader :name, :base, :attributes, :references, :reference_paths
 
-      def initialize(name:, base: nil, attributes: {}, references: [])
+      def initialize(name:, base: nil, attributes: {}, references: [],
+                     reference_paths: [])
         @name = name
         @base = base
         @attributes = attributes
         @references = references
+        @reference_paths = reference_paths
       end
     end
   end

@@ -77,6 +77,7 @@ module Kaleidl
           # statement supplies the base class.
           expect(:punct, "{")
           @current_refs = []
+          @current_ref_paths = []
           attributes = parse_body
           expect(:punct, "}")
           base = @pending_isa
@@ -86,7 +87,8 @@ module Kaleidl
             "`instance Name < Base`, `Type \"Name\"`, or an `isa` statement)" unless base
 
           Instance.new(name: token[1], base: base, attributes: attributes,
-                       references: @current_refs.uniq)
+                       references: @current_refs.uniq,
+                       reference_paths: @current_ref_paths.uniq)
         end
       end
 
@@ -101,6 +103,7 @@ module Kaleidl
         end
         expect(:punct, "{")
         @current_refs = []
+        @current_ref_paths = []
         attributes = parse_body
         expect(:punct, "}")
         # lutaml-lml spells inheritance as a body statement (`isa Base;`)
@@ -108,7 +111,8 @@ module Kaleidl
         base ||= @pending_isa
         @pending_isa = nil
         Instance.new(name: name, base: base, attributes: attributes,
-                     references: @current_refs.uniq)
+                     references: @current_refs.uniq,
+                     reference_paths: @current_ref_paths.uniq)
       end
 
       def parse_name
@@ -123,15 +127,15 @@ module Kaleidl
         end
       end
 
-      def parse_body(allow_isa: true)
+      def parse_body(allow_isa: true, path: [])
         attributes = {}
         until (@pos >= @tokens.size || peek == [:punct, "}"])
-          parse_body_entry(attributes, allow_isa)
+          parse_body_entry(attributes, allow_isa, path)
         end
         attributes
       end
 
-      def parse_body_entry(attributes, allow_isa = true)
+      def parse_body_entry(attributes, allow_isa = true, path = [])
         token = advance
         raise ParseError, "unexpected token #{token.inspect} in instance body" unless token
 
@@ -143,13 +147,18 @@ module Kaleidl
         else
           raise ParseError, "expected attribute name, got #{token.inspect}" unless token[0] == :ident
 
-          attributes[token[1]] = parse_assignment_value
+          attributes[token[1]] = parse_assignment_value(path + [token[1]])
         end
       end
 
-      def parse_assignment_value
+      def parse_assignment_value(path = [])
         expect(:punct, "=")
-        parse_value
+        parse_value(path)
+      end
+
+      def record_reference(name, path)
+        @current_refs << name
+        @current_ref_paths << path.join(".")
       end
 
       def parse_definition
@@ -164,7 +173,7 @@ module Kaleidl
         end
       end
 
-      def parse_value
+      def parse_value(path = [])
         token = peek
         case token&.first
         when :string
@@ -181,20 +190,20 @@ module Kaleidl
             expect(:punct, "(")
             name = parse_name
             expect(:punct, ")")
-            @current_refs << name
+            record_reference(name, path)
             name
           else
             # Bare identifier reference (e.g. `sequence = Foo`), including
             # the bare words true/false/null — the sealed grammar treats
             # all of them as symbols.
-            @current_refs << ident
+            record_reference(ident, path)
             ident
           end
         when :punct
           if token == [:punct, "["]
-            parse_list
+            parse_list(path)
           elsif token == [:punct, "{"]
-            parse_map
+            parse_map(path)
           else
             raise ParseError, "unexpected token #{token.inspect} in value position"
           end
@@ -203,11 +212,11 @@ module Kaleidl
         end
       end
 
-      def parse_list
+      def parse_list(path = [])
         expect(:punct, "[")
         items = []
         until (peek == [:punct, "]"])
-          items << parse_value
+          items << parse_value(path + [items.size])
           if peek == [:punct, ","]
             advance
           else
@@ -218,9 +227,9 @@ module Kaleidl
         items
       end
 
-      def parse_map
+      def parse_map(path = [])
         expect(:punct, "{")
-        attributes = parse_body(allow_isa: false)
+        attributes = parse_body(allow_isa: false, path: path)
         expect(:punct, "}")
         attributes
       end
