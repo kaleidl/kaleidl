@@ -5,7 +5,7 @@ as `ladl` from v0.1.0 through v0.1.5; at v0.1.6 it is renamed `kaleidl`
 — LADL stays the name of the language it implements — and the version
 line continues unbroken.
 
-## [Unreleased]
+## [0.1.23] - 2026-12-22
 
 ### Added
 
@@ -16,6 +16,11 @@ line continues unbroken.
   the same instance data through `ProfileLoader.load_lml`, from either
   realization (kaleidl/kaleidl#84). `Lml::Instance` now records
   `reference_paths` alongside `references`.
+
+## [0.1.22] - 2026-12-19
+
+### Added
+
 - `Labeller#parent_separator`: the separator written between the
   parent's hierarchical path and this labeller's own value, overriding
   the parent's `hierarchical_separator`; a figure labeller declares

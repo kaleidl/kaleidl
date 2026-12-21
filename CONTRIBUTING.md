@@ -44,6 +44,15 @@ run leaves no diff; any diff is the next snapshot. The testsuite's Ruby
 `tools/*.rb` are the legacy flow, kept for cross-checks. Details in the
 [testsuite README](https://github.com/kaleidl/kaleidl-testsuite#sync).
 
+## Releases
+
+The fleet shares one release line. The bare `kaleidl` RubyGems record is
+released by [kaleidl-ruby](https://github.com/kaleidl/kaleidl-ruby) (the
+native gem) from 0.1.23 onward; this repository's version number is kept
+in step with the fleet in git only — `lib/kaleidl/version.rb` and the
+changelog are bumped in a PR, and the cimas `release` workflow is not
+dispatched from here. Never pick a version number unasked.
+
 ## Docs
 
 The guide and the playground live on
