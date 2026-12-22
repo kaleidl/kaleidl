@@ -5,6 +5,21 @@ as `ladl` from v0.1.0 through v0.1.5; at v0.1.6 it is renamed `kaleidl`
 — LADL stays the name of the language it implements — and the version
 line continues unbroken.
 
+## [Unreleased]
+
+### Added
+
+- Ractor support: `require "kaleidl"` calls
+  `Rhoella.publish_ractor_state!` in the main Ractor (resolving rhoella's
+  sealed package directories and seeding its native core), the builtin
+  data and sequence registry caches are `Ractor.make_shareable`, and the
+  renderer no longer touches `ENV` — so a profile hydrated in the main
+  Ractor and made shareable labels a tree, including CLDR plural
+  templating through rhoella, inside non-main Ractors. Specs cover
+  shared-profile labeling, CLDR plural labels and sequential workers.
+  Loading a profile inside a worker waits on lutaml/lutaml#1767
+  (`Lutaml::Model::Transform::TRANSFORM_CACHE`).
+
 ## [0.1.24] - 2026-12-22
 
 ### Changed
