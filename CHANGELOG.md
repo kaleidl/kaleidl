@@ -5,6 +5,13 @@ as `ladl` from v0.1.0 through v0.1.5; at v0.1.6 it is renamed `kaleidl`
 — LADL stays the name of the language it implements — and the version
 line continues unbroken.
 
+## [0.1.24] - 2026-12-22
+
+### Changed
+
+- Version aligned to the fleet-wide 0.1.24 line (no functional change;
+  the release carries the kaleidl-py parsanol 1.8.19.1 requirement bump).
+
 ## [0.1.23] - 2026-12-22
 
 ### Added
