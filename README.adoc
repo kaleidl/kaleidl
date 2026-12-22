@@ -522,11 +522,11 @@ inside worker Ractors:
     ractor.respond_to?(:value) ? ractor.value : ractor.take
     # => "Clause 1" (`value` on Ruby 4.0+, `take` before)
 
-Loading a profile inside a worker Ractor waits on
-https://github.com/lutaml/lutaml/issues/1767[lutaml/lutaml#1767]
-(`Lutaml::Model::Transform::TRANSFORM_CACHE`). On CRuby 4.0 run worker
-Ractors sequentially: parallel workers hit the upstream Ruby heap bug
-(Ruby Bug #22075).
+Loading a profile inside a worker Ractor (`ProfileLoader.load_lml` /
+`.load_yaml`) works with lutaml 0.12.31 or later; earlier lutaml 0.12.x
+raised `Ractor::IsolationError` on `Lutaml::Model::Transform::TRANSFORM_CACHE`
+(lutaml/lutaml#1767). On CRuby 4.0 run worker Ractors sequentially:
+parallel workers hit the upstream Ruby heap bug (Ruby Bug #22075).
 
 == Development
 

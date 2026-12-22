@@ -94,4 +94,46 @@ RSpec.describe "Ractor support" do
 
     expect(values).to eq(["Clause 1", "Clause 1"])
   end
+
+  it "loads an LML profile inside a non-main Ractor and labels identically" do
+    source = File.read(File.expand_path("fixtures/iso_iec_label_style_spec_lml.lml", __dir__)).freeze
+    expected = label_pairs(Kaleidl::ProfileLoader.load_lml(source))
+
+    actual = ractor_value(Ractor.new(source) do |s|
+      children = (1..5).map { |i| Kaleidl::ContentElement.new(id: "c#{i}", type: "clause") }
+      tree = Kaleidl::ContentElement.new(
+        id: "doc",
+        type: "document",
+        label_context: "DocumentContext",
+        children: children,
+      )
+      result = Kaleidl::Runtime::Engine.new(Kaleidl::ProfileLoader.load_lml(s)).label(tree)
+      Ractor.make_shareable(
+        result.labels_by_element_id.transform_values { |l| [l.value, l.global_value] },
+      )
+    end)
+
+    expect(actual).to eq(expected)
+  end
+
+  it "loads a YAML profile inside a non-main Ractor and labels identically" do
+    source = File.read(File.expand_path("fixtures/iso_iec_label_style_spec_yaml.yaml", __dir__)).freeze
+    expected = label_pairs(Kaleidl::ProfileLoader.load_yaml(source))
+
+    actual = ractor_value(Ractor.new(source) do |s|
+      children = (1..5).map { |i| Kaleidl::ContentElement.new(id: "c#{i}", type: "clause") }
+      tree = Kaleidl::ContentElement.new(
+        id: "doc",
+        type: "document",
+        label_context: "DocumentContext",
+        children: children,
+      )
+      result = Kaleidl::Runtime::Engine.new(Kaleidl::ProfileLoader.load_yaml(s)).label(tree)
+      Ractor.make_shareable(
+        result.labels_by_element_id.transform_values { |l| [l.value, l.global_value] },
+      )
+    end)
+
+    expect(actual).to eq(expected)
+  end
 end
