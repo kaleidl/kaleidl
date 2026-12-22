@@ -16,9 +16,9 @@ line continues unbroken.
   renderer no longer touches `ENV` — so a profile hydrated in the main
   Ractor and made shareable labels a tree, including CLDR plural
   templating through rhoella, inside non-main Ractors. Specs cover
-  shared-profile labeling, CLDR plural labels and sequential workers.
-  Loading a profile inside a worker waits on lutaml/lutaml#1767
-  (`Lutaml::Model::Transform::TRANSFORM_CACHE`).
+  shared-profile labeling, CLDR plural labels, sequential workers, and
+  worker-side profile loading (`ProfileLoader.load_lml` / `.load_yaml`,
+  which works with lutaml 0.12.31 or later).
 
 ## [0.1.24] - 2026-12-22
 
