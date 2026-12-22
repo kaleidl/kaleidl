@@ -1,6 +1,15 @@
 # frozen_string_literal: true
 
 require "lutaml/model"
+require "rhoella"
+
+# Resolve rhoella's sealed package directories and seed its native core
+# now, in the main Ractor, so worker Ractors can format labels too.
+if Rhoella.respond_to?(:publish_ractor_state!)
+  Rhoella.publish_ractor_state!
+elsif defined?(Rhoella::Cldr)
+  ENV["RHOELLA_CLDR_DATA"] ||= Rhoella::Cldr.resolved_package_dir.to_s
+end
 
 # LADL — the Label Auto-assignment Definition Language.
 #
@@ -63,3 +72,9 @@ module Kaleidl
     ProfileLoader.load_file(path)
   end
 end
+
+# Warm the shareable builtin caches in the main Ractor: a worker Ractor
+# cannot set the module ivars that memoize them, so it must find them
+# populated.
+Kaleidl::Builtins.data
+Kaleidl::Sequences::Registry.lookup(nil)

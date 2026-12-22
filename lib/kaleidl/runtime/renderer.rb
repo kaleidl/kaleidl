@@ -74,11 +74,7 @@ module Kaleidl
         # The catalog's reserved `_locale` entry selects the CLDR
         # plural-category locale (default "en"); rhoella renders the
         # Fluent pattern — placeables, references, and selectors under
-        # the exact-then-CLDR-category-then-default rule. The
-        # rhoella-cldr gem's sealed package feeds the core's plural
-        # tables: hand the loader's resolution to the core when the
-        # environment hasn't pointed it anywhere.
-        ENV["RHOELLA_CLDR_DATA"] ||= Rhoella::Cldr.resolved_package_dir.to_s if defined?(Rhoella::Cldr)
+        # the exact-then-CLDR-category-then-default rule.
         Rhoella.format(value, {
           "n" => bindings[:n].to_s,
           "pn" => bindings[:pn].to_s,

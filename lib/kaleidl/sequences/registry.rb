@@ -17,7 +17,7 @@ module Kaleidl
 
       # Looks up a sequence by instance name in the default registry.
       def lookup(name)
-        @defaults ||= defaults.freeze
+        @defaults ||= Ractor.make_shareable(defaults)
         @defaults[name]
       end
     end

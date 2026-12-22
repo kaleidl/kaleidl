@@ -13,7 +13,7 @@ module Kaleidl
     module_function
 
     def data
-      @data ||= JSON.parse(File.read(PATH, encoding: "UTF-8")).freeze
+      @data ||= Ractor.make_shareable(JSON.parse(File.read(PATH, encoding: "UTF-8")))
     end
 
     def profile_schema

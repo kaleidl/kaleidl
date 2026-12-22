@@ -502,6 +502,32 @@ ISO/IEC note numbering IS per section. The profile now carries
 "NOTE 1, NOTE 2" within one subclause and restart in the next, and
 global refs anchor at the enclosing section ("1.2, NOTE").
 
+== Ractors
+
+`require "kaleidl"` resolves rhoella's sealed package directories and
+seeds its native core in the main Ractor (`Rhoella.publish_ractor_state!`),
+so non-main Ractors can render label templates through rhoella. The
+gem's builtin data and sequence registry caches are shareable.
+
+A profile hydrated in the main Ractor can be made shareable and used
+inside worker Ractors:
+
+    profile = Ractor.make_shareable(Kaleidl.load_profile("iso_iec_label_style.lml"))
+    ractor = Ractor.new(profile) do |p|
+      tree = Kaleidl::ContentElement.new(id: "doc", type: "document",
+        label_context: "DocumentContext",
+        children: [Kaleidl::ContentElement.new(id: "c1", type: "clause")])
+      Kaleidl::Runtime::Engine.new(p).label(tree).labels_by_element_id["c1"].value
+    end
+    ractor.respond_to?(:value) ? ractor.value : ractor.take
+    # => "Clause 1" (`value` on Ruby 4.0+, `take` before)
+
+Loading a profile inside a worker Ractor waits on
+https://github.com/lutaml/lutaml/issues/1767[lutaml/lutaml#1767]
+(`Lutaml::Model::Transform::TRANSFORM_CACHE`). On CRuby 4.0 run worker
+Ractors sequentially: parallel workers hit the upstream Ruby heap bug
+(Ruby Bug #22075).
+
 == Development
 
     bundle install
