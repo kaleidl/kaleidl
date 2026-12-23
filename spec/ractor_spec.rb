@@ -22,6 +22,18 @@ RSpec.describe "Ractor support" do
     ractor.respond_to?(:value) ? ractor.value : ractor.take
   end
 
+  # Worker-side profile loading needs lutaml's global-state fix
+  # (lutaml/lutaml#1853): on Ruby 4.1 a worker may not compile model
+  # state the main Ractor never published, and lutaml 0.12.37–0.12.39
+  # still try. The gate lifts by itself once a lutaml carrying the fix
+  # is resolved.
+  def require_lutaml_global_state_fix
+    return unless RUBY_VERSION >= "4.1"
+    return if Lutaml::Model::RactorSupport.respond_to?(:compile_global_state!)
+
+    skip "worker-side profile loading on Ruby 4.1 needs the lutaml global-state fix (lutaml/lutaml#1853)"
+  end
+
   def label_pairs(profile, catalog: nil)
     tree = Kaleidl::ContentElement.new(
       id: "doc",
@@ -105,6 +117,7 @@ RSpec.describe "Ractor support" do
   end
 
   it "loads an LML profile inside a non-main Ractor and labels identically" do
+    require_lutaml_global_state_fix
     source = File.read(File.expand_path("fixtures/iso_iec_label_style_spec_lml.lml", __dir__)).freeze
     expected = label_pairs(Kaleidl::ProfileLoader.load_lml(source))
 
@@ -126,6 +139,7 @@ RSpec.describe "Ractor support" do
   end
 
   it "loads a YAML profile inside a non-main Ractor and labels identically" do
+    require_lutaml_global_state_fix
     source = File.read(File.expand_path("fixtures/iso_iec_label_style_spec_yaml.yaml", __dir__)).freeze
     expected = label_pairs(Kaleidl::ProfileLoader.load_yaml(source))
 
