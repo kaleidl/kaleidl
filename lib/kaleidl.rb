@@ -3,14 +3,6 @@
 require "lutaml/model"
 require "rhoella"
 
-# Resolve rhoella's sealed package directories and seed its native core
-# now, in the main Ractor, so worker Ractors can format labels too.
-if Rhoella.respond_to?(:publish_ractor_state!)
-  Rhoella.publish_ractor_state!
-elsif defined?(Rhoella::Cldr)
-  ENV["RHOELLA_CLDR_DATA"] ||= Rhoella::Cldr.resolved_package_dir.to_s
-end
-
 # LADL — the Label Auto-assignment Definition Language.
 #
 # A declarative modeling language for defining automatic label assignment
@@ -71,10 +63,27 @@ module Kaleidl
   def load_profile(path)
     ProfileLoader.load_file(path)
   end
+
+  # Publishes the global read-only tier for Ractors — the Context
+  # architecture of the gem's Ractor safety: global read-only content is
+  # built in the main Ractor and shared, per-Ractor Context is not shared.
+  # Here that tier is rhoella's sealed package directories and its native
+  # core (so worker Ractors can render labels through rhoella) and the
+  # gem's own builtin data and sequence registry caches (built and made
+  # shareable). Called at require; safe to call again.
+  def publish_ractor_state!
+    if Rhoella.respond_to?(:publish_ractor_state!)
+      Rhoella.publish_ractor_state!
+    elsif defined?(Rhoella::Cldr)
+      ENV["RHOELLA_CLDR_DATA"] ||= Rhoella::Cldr.resolved_package_dir.to_s
+    end
+    Builtins.data
+    Sequences::Registry.defaults
+    nil
+  end
 end
 
-# Warm the shareable builtin caches in the main Ractor: a worker Ractor
-# cannot set the module ivars that memoize them, so it must find them
-# populated.
-Kaleidl::Builtins.data
-Kaleidl::Sequences::Registry.lookup(nil)
+# Publish the global read-only tier at require (rhoella state, shareable
+# builtin caches): a worker Ractor cannot set the module ivars that
+# memoize them, so it must find them populated.
+Kaleidl.publish_ractor_state!

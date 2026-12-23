@@ -5,6 +5,21 @@ as `ladl` from v0.1.0 through v0.1.5; at v0.1.6 it is renamed `kaleidl`
 — LADL stays the name of the language it implements — and the version
 line continues unbroken.
 
+## [Unreleased]
+
+### Added
+
+- `Kaleidl.publish_ractor_state!`: the gem's Ractor safety now names the
+  Context split explicitly — global read-only content is built in the
+  main Ractor and shared (rhoella's sealed package directories and native
+  core, the shareable builtin data, and `Sequences::Registry.defaults`,
+  now frozen once instead of rebuilt per call), while a run's profile,
+  resolver and engine stay per-Ractor Context unless explicitly made
+  shareable. Called at require; safe to call again.
+- Worker-side profile loading on Ruby 4.1 requires the lutaml release
+  carrying the lutaml/lutaml#1853 fix (0.12.37–0.12.39 refuse the
+  worker-side compile of model state there); documented in the README.
+
 ## [0.1.25] - 2026-12-22
 
 ### Added

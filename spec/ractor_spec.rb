@@ -2,15 +2,36 @@
 
 require "spec_helper"
 
-# Ractor support: `require "kaleidl"` publishes rhoella's sealed package
-# directories and seeds its native core in the main Ractor
-# (Rhoella.publish_ractor_state!), and the gem's own builtin data and
-# sequence registry caches are shareable — a profile hydrated in the main
-# Ractor and made shareable labels a tree, including CLDR plural
-# templating through rhoella, inside non-main Ractors.
+# Ractor support follows the Context split: Kaleidl.publish_ractor_state!
+# (run by `require "kaleidl"`) publishes the global read-only tier in the
+# main Ractor — rhoella's sealed package directories and native core, the
+# gem's shareable builtin data and sequence registry caches — while a run's
+# profile, resolver and engine stay per-Ractor Context unless made shareable.
+# A profile hydrated in the main Ractor and made shareable labels a tree,
+# including CLDR plural templating through rhoella, inside non-main Ractors.
 RSpec.describe "Ractor support" do
+  it "publishes the global read-only tier idempotently" do
+    expect(Kaleidl.publish_ractor_state!).to be_nil
+    expect { Kaleidl.publish_ractor_state! }.not_to raise_error
+    expect(Ractor.shareable?(Kaleidl::Builtins.data)).to be(true)
+    expect(Ractor.shareable?(Kaleidl::Sequences::Registry.defaults)).to be(true)
+    expect(Ractor.shareable?(Kaleidl::Sequences::Registry.lookup("DecimalNumericSequence"))).to be(true)
+  end
+
   def ractor_value(ractor)
     ractor.respond_to?(:value) ? ractor.value : ractor.take
+  end
+
+  # Worker-side profile loading needs lutaml's global-state fix
+  # (lutaml/lutaml#1853): on Ruby 4.1 a worker may not compile model
+  # state the main Ractor never published, and lutaml 0.12.37–0.12.39
+  # still try. The gate lifts by itself once a lutaml carrying the fix
+  # is resolved.
+  def require_lutaml_global_state_fix
+    return unless RUBY_VERSION >= "4.1"
+    return if Lutaml::Model::RactorSupport.respond_to?(:compile_global_state!)
+
+    skip "worker-side profile loading on Ruby 4.1 needs the lutaml global-state fix (lutaml/lutaml#1853)"
   end
 
   def label_pairs(profile, catalog: nil)
@@ -96,6 +117,7 @@ RSpec.describe "Ractor support" do
   end
 
   it "loads an LML profile inside a non-main Ractor and labels identically" do
+    require_lutaml_global_state_fix
     source = File.read(File.expand_path("fixtures/iso_iec_label_style_spec_lml.lml", __dir__)).freeze
     expected = label_pairs(Kaleidl::ProfileLoader.load_lml(source))
 
@@ -117,6 +139,7 @@ RSpec.describe "Ractor support" do
   end
 
   it "loads a YAML profile inside a non-main Ractor and labels identically" do
+    require_lutaml_global_state_fix
     source = File.read(File.expand_path("fixtures/iso_iec_label_style_spec_yaml.yaml", __dir__)).freeze
     expected = label_pairs(Kaleidl::ProfileLoader.load_yaml(source))
 

@@ -504,13 +504,18 @@ global refs anchor at the enclosing section ("1.2, NOTE").
 
 == Ractors
 
-`require "kaleidl"` resolves rhoella's sealed package directories and
-seeds its native core in the main Ractor (`Rhoella.publish_ractor_state!`),
-so non-main Ractors can render label templates through rhoella. The
-gem's builtin data and sequence registry caches are shareable.
+The gem's Ractor safety follows a Context split: **global read-only
+content** is built in the main Ractor and shared; **Context** — the
+profile, resolver and engine objects of a run — is per-Ractor and not
+shared unless explicitly made shareable and verified.
 
-A profile hydrated in the main Ractor can be made shareable and used
-inside worker Ractors:
+`Kaleidl.publish_ractor_state!` (called by `require "kaleidl"`, safe to
+call again) publishes that global tier: rhoella's sealed package
+directories and its native core are seeded in the main Ractor
+(`Rhoella.publish_ractor_state!`), so non-main Ractors can render label
+templates through rhoella, and the gem's builtin data and sequence
+registry caches are built and made shareable. A profile hydrated in the
+main Ractor can be made shareable and used inside worker Ractors:
 
     profile = Ractor.make_shareable(Kaleidl.load_profile("iso_iec_label_style.lml"))
     ractor = Ractor.new(profile) do |p|
@@ -525,8 +530,11 @@ inside worker Ractors:
 Loading a profile inside a worker Ractor (`ProfileLoader.load_lml` /
 `.load_yaml`) works with lutaml 0.12.31 or later; earlier lutaml 0.12.x
 raised `Ractor::IsolationError` on `Lutaml::Model::Transform::TRANSFORM_CACHE`
-(lutaml/lutaml#1767). On CRuby 4.0 run worker Ractors sequentially:
-parallel workers hit the upstream Ruby heap bug (Ruby Bug #22075).
+(lutaml/lutaml#1767), and lutaml 0.12.37–0.12.39 raise it again on Ruby
+4.1, where the compiled model state the worker needs must have been
+published by the main Ractor (lutaml/lutaml#1853). On CRuby 4.0 run
+worker Ractors sequentially: parallel workers hit the upstream Ruby heap
+bug (Ruby Bug #22075).
 
 == Development
 
