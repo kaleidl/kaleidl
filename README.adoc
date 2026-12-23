@@ -528,13 +528,14 @@ main Ractor can be made shareable and used inside worker Ractors:
     # => "Clause 1" (`value` on Ruby 4.0+, `take` before)
 
 Loading a profile inside a worker Ractor (`ProfileLoader.load_lml` /
-`.load_yaml`) works with lutaml 0.12.31 or later; earlier lutaml 0.12.x
-raised `Ractor::IsolationError` on `Lutaml::Model::Transform::TRANSFORM_CACHE`
-(lutaml/lutaml#1767), and lutaml 0.12.37–0.12.39 raise it again on Ruby
-4.1, where the compiled model state the worker needs must have been
-published by the main Ractor (lutaml/lutaml#1853). On CRuby 4.0 run
-worker Ractors sequentially: parallel workers hit the upstream Ruby heap
-bug (Ruby Bug #22075).
+`.load_yaml`) works with lutaml 0.12.31 or later on Ruby 3.x and 4.0; on
+Ruby 4.1 it needs the lutaml release carrying the lutaml/lutaml#1853 fix
+(0.12.37–0.12.39 — the gem's current floor — still compile the model
+state from the worker and raise `Ractor::IsolationError` there). Earlier
+lutaml 0.12.x raised `Ractor::IsolationError` on
+`Lutaml::Model::Transform::TRANSFORM_CACHE` (lutaml/lutaml#1767). On
+CRuby 4.0 run worker Ractors sequentially: parallel workers hit the
+upstream Ruby heap bug (Ruby Bug #22075).
 
 == Development
 
