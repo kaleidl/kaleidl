@@ -20,6 +20,12 @@ line continues unbroken.
   carrying the lutaml/lutaml#1853 fix (0.12.37–0.12.39 refuse the
   worker-side compile of model state there); documented in the README.
 
+### Changed
+
+- Dependency floors raised: `rhoella ~> 0.3.79`, `rhoella-cldr ~> 0.2.44`
+  and `lutaml ~> 0.12.37` (the current published versions; the suite
+  passes on them).
+
 ## [0.1.25] - 2026-12-22
 
 ### Added
