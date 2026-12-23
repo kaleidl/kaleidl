@@ -8,9 +8,11 @@ the home of the `.lml` fixtures the fleet's shared examples derive from.
 The conformance reference is the Rust core,
 [kaleidl-rs](https://github.com/kaleidl/kaleidl-rs): a change to labeling
 behavior lands there first, with the vectors that pin it, and then flows
-out to the runtimes. This gem is released through 0.1.8, so a behavior fix
-belongs in the core, not here. What belongs here is what this repository
-still owns: its parser and loader, and the `spec/fixtures/*.lml` profiles.
+out to the runtimes. The pure gem's last RubyGems publish was 0.1.22;
+from 0.1.23 the same `kaleidl` gem record carries the native runtime, so
+a behavior fix belongs in the core, not here. What belongs here is what
+this repository still owns: its parser and loader, and the
+`spec/fixtures/*.lml` profiles.
 
 `spec/fixtures/iso_iec_label_style.lml` sources the testsuite's
 `mn112a-label-style` profile — change it and the testsuite needs a re-sync.
@@ -52,6 +54,11 @@ native gem) from 0.1.23 onward; this repository's version number is kept
 in step with the fleet in git only — `lib/kaleidl/version.rb` and the
 changelog are bumped in a PR, and the cimas `release` workflow is not
 dispatched from here. Never pick a version number unasked.
+
+Merging a `release/*` pull request runs the cimas `rubygems-release`
+workflow leg, which creates the annotated `vX.Y.Z` tag as
+`github-actions[bot]` — `skip_push: true` means no gem is pushed to
+RubyGems, the pure line is released by tag only (observed for `v0.1.25`).
 
 ## Docs
 
