@@ -190,4 +190,20 @@ RSpec.describe Kaleidl::ProfileLoader do
         .to eq("ISO/IEC Label Style")
     end
   end
+
+  describe "Kaleidl.load_lml / Kaleidl.load_yaml" do
+    let(:lml_path) do
+      File.expand_path("fixtures/iso_iec_label_style_spec_lml.lml", __dir__)
+    end
+    let(:yaml_path) do
+      File.expand_path("fixtures/iso_iec_label_style_spec_yaml.yaml", __dir__)
+    end
+
+    it "parses source strings through the ProfileLoader" do
+      expect(Kaleidl.load_lml(File.read(lml_path)).style.name)
+        .to eq(Kaleidl.load_profile(lml_path).style.name)
+      expect(Kaleidl.load_yaml(File.read(yaml_path)).style.name)
+        .to eq(Kaleidl.load_profile(yaml_path).style.name)
+    end
+  end
 end

@@ -9,6 +9,10 @@ line continues unbroken.
 
 ### Added
 
+- Compatibility with code moving between the pure 0.1.22 line and the
+  native 0.1.23+ runtime: `Kaleidl::Label#reference` aliases
+  `global_value`, and the root module exposes `Kaleidl.load_lml(source)`
+  / `Kaleidl.load_yaml(source)` delegating to `ProfileLoader`.
 - `Kaleidl.publish_ractor_state!`: the gem's Ractor safety now names the
   Context split explicitly — global read-only content is built in the
   main Ractor and shared (rhoella's sealed package directories and native

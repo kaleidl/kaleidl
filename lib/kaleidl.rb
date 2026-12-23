@@ -64,6 +64,18 @@ module Kaleidl
     ProfileLoader.load_file(path)
   end
 
+  # Parses an LML profile source string (the textual realization) — the
+  # same module-level entry the native runtime exposes.
+  def load_lml(source)
+    ProfileLoader.load_lml(source)
+  end
+
+  # Parses a YAML profile source string (the YAML realization) — the
+  # same module-level entry the native runtime exposes.
+  def load_yaml(source)
+    ProfileLoader.load_yaml(source)
+  end
+
   # Publishes the global read-only tier for Ractors — the Context
   # architecture of the gem's Ractor safety: global read-only content is
   # built in the main Ractor and shared, per-Ractor Context is not shared.

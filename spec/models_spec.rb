@@ -153,5 +153,10 @@ RSpec.describe "LADL core models" do
       expect(label.element).to eq(element)
       expect(label.to_hash).not_to have_key("element")
     end
+
+    it "exposes reference as an alias of global_value" do
+      label = described_class.new(value: "Clause 1", global_value: "Clause 1")
+      expect(label.reference).to eq("Clause 1")
+    end
   end
 end

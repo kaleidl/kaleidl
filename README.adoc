@@ -53,6 +53,10 @@ its YAML realization):
 profile = Kaleidl.load_profile("my_flavor.lml")
 ----
 
+For in-memory sources, `Kaleidl.load_lml(source)` and
+`Kaleidl.load_yaml(source)` load the two realizations directly — the
+same module-level entries the native runtime exposes.
+
 A loaded profile writes back to the canonical LML realization:
 
 [source,ruby]
