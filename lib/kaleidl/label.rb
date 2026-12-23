@@ -26,5 +26,10 @@ module Kaleidl
     # The runtime element this label is attached to. Not serialized: the
     # element belongs to the host content tree, not to the profile.
     attr_accessor :element
+
+    # The native runtime's and the ports' name for +global_value+.
+    def reference
+      global_value
+    end
   end
 end
