@@ -8,17 +8,21 @@ module Kaleidl
     module Registry
       module_function
 
+      # The default sequences — global read-only content: built once and
+      # made shareable in the main Ractor, so every worker reads the same
+      # frozen table (publish_ractor_state! warms it at require).
       def defaults
-        Kaleidl::Builtins.sequences.each_with_object({}) do |(name, spec), out|
-          klass = Kaleidl.const_get(spec["type"], false)
-          out[name] = klass.new(**spec["properties"].transform_keys(&:to_sym))
-        end
+        @defaults ||= Ractor.make_shareable(
+          Kaleidl::Builtins.sequences.each_with_object({}) do |(name, spec), out|
+            klass = Kaleidl.const_get(spec["type"], false)
+            out[name] = klass.new(**spec["properties"].transform_keys(&:to_sym))
+          end,
+        )
       end
 
       # Looks up a sequence by instance name in the default registry.
       def lookup(name)
-        @defaults ||= Ractor.make_shareable(defaults)
-        @defaults[name]
+        defaults[name]
       end
     end
   end

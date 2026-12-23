@@ -2,13 +2,22 @@
 
 require "spec_helper"
 
-# Ractor support: `require "kaleidl"` publishes rhoella's sealed package
-# directories and seeds its native core in the main Ractor
-# (Rhoella.publish_ractor_state!), and the gem's own builtin data and
-# sequence registry caches are shareable — a profile hydrated in the main
-# Ractor and made shareable labels a tree, including CLDR plural
-# templating through rhoella, inside non-main Ractors.
+# Ractor support follows the Context split: Kaleidl.publish_ractor_state!
+# (run by `require "kaleidl"`) publishes the global read-only tier in the
+# main Ractor — rhoella's sealed package directories and native core, the
+# gem's shareable builtin data and sequence registry caches — while a run's
+# profile, resolver and engine stay per-Ractor Context unless made shareable.
+# A profile hydrated in the main Ractor and made shareable labels a tree,
+# including CLDR plural templating through rhoella, inside non-main Ractors.
 RSpec.describe "Ractor support" do
+  it "publishes the global read-only tier idempotently" do
+    expect(Kaleidl.publish_ractor_state!).to be_nil
+    expect { Kaleidl.publish_ractor_state! }.not_to raise_error
+    expect(Ractor.shareable?(Kaleidl::Builtins.data)).to be(true)
+    expect(Ractor.shareable?(Kaleidl::Sequences::Registry.defaults)).to be(true)
+    expect(Ractor.shareable?(Kaleidl::Sequences::Registry.lookup("DecimalNumericSequence"))).to be(true)
+  end
+
   def ractor_value(ractor)
     ractor.respond_to?(:value) ? ractor.value : ractor.take
   end
