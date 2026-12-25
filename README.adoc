@@ -532,14 +532,22 @@ main Ractor can be made shareable and used inside worker Ractors:
     # => "Clause 1" (`value` on Ruby 4.0+, `take` before)
 
 Loading a profile inside a worker Ractor (`ProfileLoader.load_lml` /
-`.load_yaml`) works with lutaml 0.12.31 or later on Ruby 3.x and 4.0; on
-Ruby 4.1 it needs the lutaml release carrying the lutaml/lutaml#1853 fix
-(0.12.37–0.12.39 — the gem's current floor — still compile the model
-state from the worker and raise `Ractor::IsolationError` there). Earlier
-lutaml 0.12.x raised `Ractor::IsolationError` on
-`Lutaml::Model::Transform::TRANSFORM_CACHE` (lutaml/lutaml#1767). On
-CRuby 4.0 run worker Ractors sequentially: parallel workers hit the
+`.load_yaml`) works on Ruby 3.x, 4.0 and 4.1 with the gem's dependency
+floor — lutaml 0.12.47 ships the Ractor Context fix (lutaml/lutaml#1853)
+as `Lutaml::Context.compile_global_state!`; earlier 0.12.37–0.12.39 compiled
+model state from the worker and raised `Ractor::IsolationError` on 4.1.
+On CRuby 4.0 run worker Ractors sequentially: parallel workers hit the
 upstream Ruby heap bug (Ruby Bug #22075).
+
+Ruby 4.1.0 (released 2026-12-25) runs the full suite. One caveat on
+macOS until the dependency gems republish: the prebuilt `arm64-darwin` /
+`x86_64-darwin` Ruby 4.1 extensions of lutaml 0.12.47 and parsanol
+1.8.20.7 import rb-sys's stable-API shim (`impl_rstring_len` & co.)
+undefined, so the first profile load aborts with "missing symbol
+called" — the same dock-image defect kaleidl-ruby fixed in 0.1.29. Install
+those gems from the `ruby` platform (compile on install) there, or wait
+for the republished darwin gems; Linux and Windows prebuilt gems are
+unaffected.
 
 == Development
 
