@@ -5,10 +5,12 @@ require "spec_helper"
 # Ractor support follows the Context split: Kaleidl.publish_ractor_state!
 # (run by `require "kaleidl"`) publishes the global read-only tier in the
 # main Ractor — rhoella's sealed package directories and native core, the
-# gem's shareable builtin data and sequence registry caches — while a run's
-# profile, resolver and engine stay per-Ractor Context unless made shareable.
-# A profile hydrated in the main Ractor and made shareable labels a tree,
-# including CLDR plural templating through rhoella, inside non-main Ractors.
+# gem's shareable builtin data and sequence registry caches — and a loaded
+# profile is deep-frozen at load, so a hydrated profile is shareable
+# read-only as loaded. A run's Result references the host's content tree:
+# Result#make_shareable freezes the run's shareable closure (the result,
+# its labels, the elements they reference) so the result crosses a Ractor
+# boundary read-only.
 RSpec.describe "Ractor support" do
   it "publishes the global read-only tier idempotently" do
     expect(Kaleidl.publish_ractor_state!).to be_nil
@@ -16,6 +18,64 @@ RSpec.describe "Ractor support" do
     expect(Ractor.shareable?(Kaleidl::Builtins.data)).to be(true)
     expect(Ractor.shareable?(Kaleidl::Sequences::Registry.defaults)).to be(true)
     expect(Ractor.shareable?(Kaleidl::Sequences::Registry.lookup("DecimalNumericSequence"))).to be(true)
+  end
+
+  it "loads profiles as shareable read-only values from every loader" do
+    lml = File.expand_path("fixtures/iso_iec_label_style_spec_lml.lml", __dir__)
+    yaml = File.expand_path("fixtures/iso_iec_label_style_spec_yaml.yaml", __dir__)
+    loaded = [Kaleidl::ProfileLoader.load_lml(File.read(lml)),
+              Kaleidl::ProfileLoader.load_yaml(File.read(yaml)),
+              Kaleidl::ProfileLoader.load_file(lml)]
+
+    loaded.each do |candidate|
+      expect(candidate.frozen?).to be(true)
+      expect(Ractor.shareable?(candidate)).to be(true)
+      expect(Ractor.shareable?(candidate.labeller("ClauseLabeller"))).to be(true)
+      expect { candidate.labeller("ClauseLabeller").id = "changed" }
+        .to raise_error(FrozenError)
+    end
+  end
+
+  it "hands a loaded profile to a worker with no make_shareable step" do
+    expected = label_pairs(profile)
+
+    actual = ractor_value(Ractor.new(profile) do |p|
+      tree = Kaleidl::ContentElement.new(
+        id: "doc",
+        type: "document",
+        label_context: "DocumentContext",
+        children: (1..5).map { |i| Kaleidl::ContentElement.new(id: "c#{i}", type: "clause") },
+      )
+      Ractor.make_shareable(
+        Kaleidl::Runtime::Engine.new(p).label(tree).labels_by_element_id
+          .transform_values { |l| [l.value, l.global_value] },
+      )
+    end)
+
+    expect(actual).to eq(expected)
+  end
+
+  it "makes a run result shareable with Result#make_shareable" do
+    tree = Kaleidl::ContentElement.new(
+      id: "doc",
+      type: "document",
+      label_context: "DocumentContext",
+      children: [Kaleidl::ContentElement.new(id: "c1", type: "clause")],
+    )
+    result = Kaleidl::Runtime::Engine.new(profile).label(tree)
+
+    expect(result.frozen?).to be(true)
+    expect(Ractor.shareable?(result)).to be(false)
+    expect(result.make_shareable).to equal(result)
+    expect(Ractor.shareable?(result)).to be(true)
+    expect(Ractor.shareable?(result.label_for(tree.children.first))).to be(true)
+
+    value = ractor_value(Ractor.new(result) do |r|
+      Ractor.make_shareable(
+        r.labels_by_element_id.transform_values { |l| [l.value.dup, l.global_value.dup] },
+      )
+    end)
+    expect(value["c1"]).to eq(["Clause 1", "Clause 1"])
   end
 
   def ractor_value(ractor)

@@ -63,7 +63,8 @@ module Kaleidl
       end
 
       # Labels the content tree rooted at `root` and returns the
-      # Kaleidl::Runtime::Result.
+      # Kaleidl::Runtime::Result (frozen: the run's output is read-only;
+      # {Result#make_shareable} makes it shareable across Ractors).
       def label(root)
         @result = Result.new
         @plan = []
@@ -71,7 +72,7 @@ module Kaleidl
         @counts = Hash.new(0)
         walk(root, [])
         render
-        @result
+        @result.freeze
       end
       alias label_document label
 

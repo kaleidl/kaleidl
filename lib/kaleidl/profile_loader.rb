@@ -90,7 +90,9 @@ module Kaleidl
       style = built.values.find { |m| m.is_a?(Kaleidl::LabelStyle) }
       raise Kaleidl::ParseError, "profile defines no LabelStyle instance" unless style
 
-      Profile.new(
+      # Loaded data is read-only global content: deep-frozen, so the
+      # profile is Ractor-shareable as loaded (no make_shareable step).
+      Ractor.make_shareable(Profile.new(
         style: style,
         labellers: select_models(built, Kaleidl::Labeller),
         contexts: select_models(built, Kaleidl::LabelContext),
@@ -99,7 +101,7 @@ module Kaleidl
         elements: select_models(built, Kaleidl::ContentElement),
         labels: select_models(built, Kaleidl::Label),
         lml_instances: instances,
-      )
+      ))
     end
 
     def select_models(built, *types)
