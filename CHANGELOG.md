@@ -21,14 +21,19 @@ line continues unbroken.
   resolver and engine stay per-Ractor Context unless explicitly made
   shareable. Called at require; safe to call again.
 - Worker-side profile loading on Ruby 4.1 requires the lutaml release
-  carrying the lutaml/lutaml#1853 fix (0.12.37–0.12.39 refuse the
-  worker-side compile of model state there); documented in the README.
+  carrying the lutaml/lutaml#1853 fix (0.12.47 — `Lutaml::Context.compile_global_state!`);
+  the spec gate checks that API and the floor carries it, so
+  `ProfileLoader.load_lml` / `.load_yaml` run in a worker Ractor on Ruby
+  4.1.0 (the full suite passes on 4.1.0).
 
 ### Changed
 
-- Dependency floors raised: `rhoella ~> 0.3.79`, `rhoella-cldr ~> 0.2.44`
-  and `lutaml ~> 0.12.37` (the current published versions; the suite
-  passes on them).
+- Ruby 4.1.0 support: dependency floors raised to `rhoella ~> 0.3.83`,
+  `rhoella-cldr ~> 0.2.44` and `lutaml ~> 0.12.47` (the current published
+  versions; lutaml 0.12.47 ships the Ractor Context fix). README notes the
+  Ruby 4.1.0 status and the darwin prebuilt-gem caveat (lutaml 0.12.47 /
+  parsanol 1.8.20.7 darwin Ruby 4.1 bundles miss the rb-sys stable-API
+  shim symbols; the source platform compiles clean).
 
 ## [0.1.25] - 2026-12-22
 

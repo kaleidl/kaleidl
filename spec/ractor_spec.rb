@@ -22,14 +22,14 @@ RSpec.describe "Ractor support" do
     ractor.respond_to?(:value) ? ractor.value : ractor.take
   end
 
-  # Worker-side profile loading needs lutaml's global-state fix
+  # Worker-side profile loading needs lutaml's Ractor Context fix
   # (lutaml/lutaml#1853): on Ruby 4.1 a worker may not compile model
-  # state the main Ractor never published, and lutaml 0.12.37–0.12.39
-  # still try. The gate lifts by itself once a lutaml carrying the fix
-  # is resolved.
+  # state the main Ractor never published. lutaml 0.12.47 ships the fix
+  # as Lutaml::Context.compile_global_state! (the gem's floor); the gate
+  # only bites when an older lutaml is resolved.
   def require_lutaml_global_state_fix
     return unless RUBY_VERSION >= "4.1"
-    return if Lutaml::Model::RactorSupport.respond_to?(:compile_global_state!)
+    return if Lutaml::Context.respond_to?(:compile_global_state!)
 
     skip "worker-side profile loading on Ruby 4.1 needs the lutaml global-state fix (lutaml/lutaml#1853)"
   end
