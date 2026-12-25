@@ -28,6 +28,13 @@ line continues unbroken.
 
 ### Changed
 
+- Ractor shareable results: a loaded profile is deep-frozen at load
+  (`ProfileLoader` returns a `Ractor.make_shareable` profile), so
+  `Ractor.shareable?(profile)` is true with no `make_shareable` step; a
+  run's `Runtime::Result` is frozen when `Engine#label` completes and
+  `Result#make_shareable` freezes the run's shareable closure — the
+  result, its labels and the content elements they reference
+  (kaleidl/kaleidl#100).
 - Ruby 4.1.0 support: dependency floors raised to `rhoella ~> 0.3.83`,
   `rhoella-cldr ~> 0.2.44` and `lutaml ~> 0.12.47` (the current published
   versions; lutaml 0.12.47 ships the Ractor Context fix). README notes the

@@ -56,6 +56,15 @@ module Kaleidl
           hash[label.element.id] = label if label.element && label.element.id
         end
       end
+
+      # Makes this result shareable read-only across Ractors and returns
+      # it: the result, its labels and the content elements it references
+      # (the run's shareable closure) are deep-frozen in place. A result
+      # references the host's content tree, so sharing it shares the
+      # tree; call this once the tree is final.
+      def make_shareable
+        Ractor.make_shareable(self)
+      end
     end
   end
 end

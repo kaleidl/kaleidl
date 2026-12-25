@@ -518,10 +518,11 @@ call again) publishes that global tier: rhoella's sealed package
 directories and its native core are seeded in the main Ractor
 (`Rhoella.publish_ractor_state!`), so non-main Ractors can render label
 templates through rhoella, and the gem's builtin data and sequence
-registry caches are built and made shareable. A profile hydrated in the
-main Ractor can be made shareable and used inside worker Ractors:
+registry caches are built and made shareable. A loaded profile is
+deep-frozen at load, so it is shareable read-only as loaded — no
+`make_shareable` step — and hand it to worker Ractors directly:
 
-    profile = Ractor.make_shareable(Kaleidl.load_profile("iso_iec_label_style.lml"))
+    profile = Kaleidl.load_profile("iso_iec_label_style.lml")
     ractor = Ractor.new(profile) do |p|
       tree = Kaleidl::ContentElement.new(id: "doc", type: "document",
         label_context: "DocumentContext",
@@ -530,6 +531,16 @@ main Ractor can be made shareable and used inside worker Ractors:
     end
     ractor.respond_to?(:value) ? ractor.value : ractor.take
     # => "Clause 1" (`value` on Ruby 4.0+, `take` before)
+
+A run's `Kaleidl::Runtime::Result` references the host's content tree,
+so it is frozen when the run completes but shareable only once its
+elements are: `result.make_shareable` deep-freezes the run's shareable
+closure — the result, its labels and the content elements they
+reference — and returns it:
+
+    result = Kaleidl::Runtime::Engine.new(profile).label(tree)
+    result.make_shareable
+    Ractor.shareable?(result)   # => true
 
 Loading a profile inside a worker Ractor (`ProfileLoader.load_lml` /
 `.load_yaml`) works on Ruby 3.x, 4.0 and 4.1 with the gem's dependency
