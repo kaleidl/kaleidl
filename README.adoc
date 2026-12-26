@@ -551,14 +551,17 @@ On CRuby 4.0 run worker Ractors sequentially: parallel workers hit the
 upstream Ruby heap bug (Ruby Bug #22075).
 
 Ruby 4.1.0 (released 2026-12-25) runs the full suite. One caveat on
-macOS until the dependency gems republish: the prebuilt `arm64-darwin` /
-`x86_64-darwin` Ruby 4.1 extensions of lutaml 0.12.47 and parsanol
-1.8.20.7 import rb-sys's stable-API shim (`impl_rstring_len` & co.)
-undefined, so the first profile load aborts with "missing symbol
-called" — the same dock-image defect kaleidl-ruby fixed in 0.1.29. Install
-those gems from the `ruby` platform (compile on install) there, or wait
-for the republished darwin gems; Linux and Windows prebuilt gems are
-unaffected.
+macOS: the prebuilt `arm64-darwin` / `x86_64-darwin` Ruby 4.1
+extensions of lutaml 0.12.47 (and parsanol 1.8.20.7) import rb-sys's
+stable-API shim (`impl_rstring_len` & co.) undefined, so the first
+profile load aborts with "missing symbol called" — the same dock-image
+defect kaleidl-ruby fixed in 0.1.29. parsanol fixed it in 1.8.21
+(1.8.21.6's darwin 4.1 bundles are clean, and a fresh resolve picks it
+up); for lutaml, the Ruby 4.1 platform leg is withheld from the next
+release until the cross-build image carries Ruby 4.1.0 final
+(lutaml/lutaml#1937, lutaml/lutaml#1944). Until then install lutaml
+from the `ruby` platform (compile on install) on macOS Ruby 4.1; Linux
+and Windows prebuilt gems are unaffected.
 
 == Development
 
