@@ -5,6 +5,20 @@ as `ladl` from v0.1.0 through v0.1.5; at v0.1.6 it is renamed `kaleidl`
 — LADL stays the name of the language it implements — and the version
 line continues unbroken.
 
+## [0.1.27] - 2026-12-26
+
+### Changed
+
+- Dependency floor: `lutaml ~> 0.12.48`, the first lutaml release
+  without the Ruby 4.1 platform gems built against 4.1.0-preview1 (ABI
+  5) — those aborted on Ruby 4.1.0 final with "missing symbol called"
+  (lutaml#1944, lutaml#1937). On Ruby 4.1, lutaml now resolves the
+  `ruby` platform gem and compiles on install.
+- README: the Ruby 4.1 darwin caveat updated — parsanol fixed it in
+  1.8.21 (its darwin 4.1 bundles are clean); lutaml's Ruby 4.1 platform
+  leg is withheld until the cross-build image carries Ruby 4.1.0 final
+  (lutaml#1937, lutaml#1944).
+
 ## [0.1.26] - 2026-12-25
 
 ### Added
