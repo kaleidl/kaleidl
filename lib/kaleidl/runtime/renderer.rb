@@ -89,6 +89,11 @@ module Kaleidl
           "to render: #{e.message}"
       end
 
+      # The stack carries the resolving key first, so `> 6` is the same
+      # boundary as the Rust core, kaleidl-ts and kaleidl-py — their
+      # stacks start empty and guard `>= 5`: five nested catalog
+      # references resolve, the sixth raises (kaleidl/kaleidl#108, pinned
+      # by spec/runtime/message_catalog_spec.rb).
       def check_catalog_cycles!(key, value, table, stack = [key])
         if stack.length > 6
           raise Rhoella::ResolutionError, "catalog message nesting too deep"

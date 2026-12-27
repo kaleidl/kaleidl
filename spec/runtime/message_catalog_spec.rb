@@ -118,4 +118,20 @@ RSpec.describe "Fluent message catalogs" do
     }).label(tree)
     expect(result.labels_by_element_id["c1"].value).to eq("Article 1")
   end
+
+  # The fleet's nesting limit (kaleidl/kaleidl#108): five chained catalog
+  # references resolve and the sixth raises — the boundary the Rust core,
+  # kaleidl-ts and kaleidl-py enforce with their empty-starting stacks.
+  it "resolves five chained catalog references and refuses the sixth" do
+    tree = el("document", "doc", [el("clause", "c1")], context: "DocumentContext")
+    chain = (1..4).to_h { |i| ["m#{i}", "{ m#{i + 1} }"] }
+    five = { "clause" => "{ m1 }" }.merge(chain).merge("m5" => "Article")
+    result = Kaleidl::Runtime::Engine.new(profile, labels: five).label(tree)
+    expect(result.labels_by_element_id["c1"].value).to eq("Article 1")
+
+    six = five.merge("m5" => "{ m6 }", "m6" => "Article")
+    expect {
+      Kaleidl::Runtime::Engine.new(profile, labels: six).label(tree)
+    }.to raise_error(Kaleidl::ResolutionError, /nesting too deep/)
+  end
 end
