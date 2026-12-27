@@ -1,0 +1,31 @@
+name: testsuite
+
+# The LML writer round-trip spec (spec/lml/writer_spec.rb) skips unless a
+# kaleidl-testsuite checkout is present, and the shared metanorma/ci rake
+# workflow cannot check one out — so it never ran in CI
+# (kaleidl/kaleidl#109). This job checks the suite out and runs it.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  round-trip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+      - run: bundle install
+      - uses: actions/checkout@v7
+        with:
+          repository: kaleidl/kaleidl-testsuite
+          path: kaleidl-testsuite
+      - name: The LML writer round-trips every vector profile pair
+        run: bundle exec rspec spec/lml/writer_spec.rb
+        env:
+          KALEIDL_TESTSUITE: ${{ github.workspace }}/kaleidl-testsuite
