@@ -26,6 +26,10 @@ module Kaleidl
     # sequence value; an all-digit number moves the counter so the next
     # sibling follows on from it, any other leaves the counter alone.
     attribute :number, :string
+    # The id of another element of the same content tree whose label the
+    # element's template renders through the `%target…` placeholders
+    # (kaleidl/kaleidl-rs#103).
+    attribute :target, :string
 
     hsh do
       map "id", to: :id
@@ -34,6 +38,7 @@ module Kaleidl
       map "children", to: :children
       map "definition", to: :definition
       map "number", to: :number
+      map "target", to: :target
     end
 
     def initialize(*args, **kwargs, &block)

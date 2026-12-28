@@ -17,6 +17,13 @@ module Kaleidl
     # * `%parent` — the rendered global label of the parent context
     #               element
     # * `%self`   — the rendered local label of the element itself
+    # * `%target`, `%target_assignment`, `%target_h`, `%target_parent`
+    #             — a cross-reference (kaleidl/kaleidl-rs#103) to the
+    #               element named by the element's `target`: the
+    #               target's reference, assignment, hierarchical path,
+    #               and carrier global label. Rendered as an internal
+    #               marker the engine substitutes from the completed
+    #               label map after the whole tree is labeled.
     # * `{key}`   — a label vocabulary key, resolved through the labels
     #               dictionary supplied with the profile (the host
     #               document's i18n table, e.g. annex: "Annexe" for
@@ -26,7 +33,21 @@ module Kaleidl
     #               English default vocabulary; keys absent from both
     #               are profile errors.
     module Renderer
-      PLACEHOLDER = /%pn|%parent|%self|%h|%n|\{([A-Za-z][A-Za-z0-9_]*)\}/.freeze
+      PLACEHOLDER = /%target_assignment|%target_parent|%target_h|%target|%pn|%parent|%self|%h|%n|\{([A-Za-z][A-Za-z0-9_]*)\}/.freeze
+
+      # The markers a `%target…` placeholder renders — open, form name,
+      # id, close — which the engine resolves against the completed
+      # label map (kaleidl/kaleidl-rs#103).
+      TARGET_MARKER_OPEN = "\u0001"
+      TARGET_MARKER_SEP = "\u0002"
+      TARGET_MARKER_CLOSE = "\u0003"
+      TARGET_TOKENS = {
+        "%target_assignment" => "assignment",
+        "%target_parent" => "parent",
+        "%target_h" => "hierarchical",
+        "%target" => "reference",
+      }.freeze
+      TARGET_FORMS = TARGET_TOKENS.values.freeze
 
       module_function
 
@@ -45,10 +66,33 @@ module Kaleidl
             text(bindings[:parent], placeholder, bindings)
           when "%self"
             text(bindings[:self], placeholder, bindings)
+          when "%target", "%target_assignment", "%target_h", "%target_parent"
+            target_marker(placeholder, bindings)
           when /\A\{([A-Za-z][A-Za-z0-9_]*)\}\z/
             label_key(Regexp.last_match(1), bindings)
           end
         end
+      end
+
+      # A `%target…` placeholder renders an internal marker carrying the
+      # form and the target id; the engine substitutes it from the
+      # completed label map once the whole tree is labeled. An element
+      # with no target cannot render one.
+      def target_marker(placeholder, bindings)
+        target = bindings[:target]
+        if target.nil?
+          raise Kaleidl::ResolutionError,
+            "template #{bindings[:pattern].inspect} uses #{placeholder} " \
+            "but the element has no target"
+        end
+
+        "#{TARGET_MARKER_OPEN}#{TARGET_TOKENS.fetch(placeholder)}" \
+          "#{TARGET_MARKER_SEP}#{target}#{TARGET_MARKER_CLOSE}"
+      end
+
+      # Whether rendered text carries a `%target…` marker.
+      def target_marker?(text)
+        text.to_s.include?(TARGET_MARKER_OPEN)
       end
 
       # The catalog value is a Fluent message pattern (Metanorma's
