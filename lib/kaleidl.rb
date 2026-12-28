@@ -65,9 +65,18 @@ module Kaleidl
   end
 
   # Parses an LML profile source string (the textual realization) — the
-  # same module-level entry the native runtime exposes.
+  # same module-level entry the native runtime exposes. An `import` in
+  # the source has no file directory to resolve from and is an error
+  # (use `load_profile` for a file or `load_lml_with_base`).
   def load_lml(source)
     ProfileLoader.load_lml(source)
+  end
+
+  # Parses an LML profile source string with a base directory its
+  # `import "path"` directives resolve from — the string form of
+  # `load_profile` (kaleidl/kaleidl-rs#87).
+  def load_lml_with_base(source, base_path)
+    ProfileLoader.load_lml_with_base(source, base_path)
   end
 
   # Parses a YAML profile source string (the YAML realization) — the

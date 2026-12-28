@@ -17,12 +17,24 @@ module Kaleidl
         new.load_lml(text)
       end
 
+      def load_lml_with_base(source, base_path)
+        new.load_lml_with_base(source, base_path)
+      end
+
       def load_yaml(text)
         new.load_yaml(text)
       end
 
       def load_file(path)
         new.load_file(path)
+      end
+
+      def load_lml_file(path)
+        new.load_lml_file(path)
+      end
+
+      def load_lml_file_with_imports(path)
+        new.load_lml_file_with_imports(path)
       end
     end
 
@@ -31,15 +43,51 @@ module Kaleidl
       when ".yaml", ".yml"
         load_yaml(File.read(path, encoding: "UTF-8"))
       else
-        load_lml(File.read(path, encoding: "UTF-8"))
+        load_lml_file(path)
       end
     end
 
+    # Parses an LML profile source string without a base path: an
+    # `import` in it is an error (only the file loaders resolve imports
+    # — use #load_lml_file or #load_lml_with_base).
     def load_lml(text)
       document = Lml::Parser.parse(text)
-      instances = document.instances
-      check_duplicate_names(instances)
-      build_profile(instances)
+      Lml::Loader.check_import_paths(document.imports)
+      unless document.imports.empty?
+        raise Kaleidl::ParseError,
+          "LML import #{document.imports.first.inspect} requires a base " \
+          "path: load the profile from a file (load_lml_file) or pass " \
+          "its directory (load_lml_with_base)"
+      end
+      if (decl = document.instances.find(&:override?))
+        raise Kaleidl::ParseError,
+          "override of instance #{decl.name.inspect}: no imported base " \
+          "instance to replace"
+      end
+
+      finish_instances(document.instances)
+    end
+
+    # Parses an LML profile file, resolving its `import "path"` directives
+    # relative to the importing file's directory (kaleidl/kaleidl-rs#87).
+    def load_lml_file(path)
+      load_lml_file_with_imports(path).first
+    end
+
+    # #load_lml_file and the files it composed, in composition order
+    # (imported files before the importing file; the root file last).
+    def load_lml_file_with_imports(path)
+      loader = Lml::Loader.new
+      loader.load_file(path)
+      [finish_instances(loader.instances), loader.composed]
+    end
+
+    # Parses LML source with a base directory its `import` paths resolve
+    # from — the string API's form of #load_lml_file.
+    def load_lml_with_base(source, base_path)
+      loader = Lml::Loader.new
+      loader.load_source(source, base_path)
+      finish_instances(loader.instances)
     end
 
     def load_yaml(text)
@@ -56,6 +104,13 @@ module Kaleidl
     end
 
     private
+
+    # Validation shared by the loaded (composed) instance lists: unique
+    # names and hydration into the typed profile models.
+    def finish_instances(instances)
+      check_duplicate_names(instances)
+      build_profile(instances)
+    end
 
     def check_duplicate_names(instances)
       names = instances.map(&:name)
