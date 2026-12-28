@@ -7,6 +7,8 @@ line continues unbroken.
 
 ## [Unreleased]
 
+## [0.1.28] - 2026-12-28
+
 ### Added
 
 - Cross-references (kaleidl/kaleidl-rs#103): a `ContentElement` may
