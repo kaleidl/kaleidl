@@ -137,6 +137,12 @@ RSpec.describe "LADL core models" do
       rebuilt = described_class.from_hash(hash)
       expect(rebuilt.children.first.type).to eq("clause")
     end
+
+    it "round-trips the target attribute through the hash mapping" do
+      element = described_class.new(id: "c1", type: "citation", target: "t1")
+      expect(element.to_hash["target"]).to eq("t1")
+      expect(described_class.from_hash(element.to_hash).target).to eq("t1")
+    end
   end
 
   describe Kaleidl::Label do

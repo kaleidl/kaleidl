@@ -271,31 +271,74 @@ module Kaleidl
       # MN 112 step 3: template selection (the first condition that
       # holds, else the first unconditional, else the first), then
       # rendering with the sequence value, the parent-labeller value and
-      # the carrier element's label.
+      # the carrier element's label. Once every entry has rendered, the
+      # `%target…` markers resolve against the completed label map.
       def render
-        @plan.each do |entry|
-          labeller = entry.labeller
-          total = @counts.fetch(counter_key(entry.carrier_object_id,
-            entry.labeller_name, entry.parent_hier), 1)
-          local_template = select_template(Array(labeller.template), total)
-          raise Kaleidl::ResolutionError,
-            "labeller #{entry.labeller_name.inspect} has no label template" unless local_template
+        @plan.each { |entry| render_entry(entry) }
+        resolve_targets
+        @plan.each { |entry| @result.add(build_label(entry, entry.labeller)) }
+      end
 
-          bindings = base_bindings(entry)
-          entry.local = Renderer.render(
-            local_template.pattern, bindings.merge(pattern: local_template.pattern)
+      # Renders one plan entry's local and global label strings.
+      def render_entry(entry)
+        labeller = entry.labeller
+        total = @counts.fetch(counter_key(entry.carrier_object_id,
+          entry.labeller_name, entry.parent_hier), 1)
+        local_template = select_template(Array(labeller.template), total)
+        raise Kaleidl::ResolutionError,
+          "labeller #{entry.labeller_name.inspect} has no label template" unless local_template
+
+        bindings = base_bindings(entry)
+        entry.local = Renderer.render(
+          local_template.pattern, bindings.merge(pattern: local_template.pattern)
+        )
+        globals = Array(labeller.global_template)
+        entry.global = if globals.empty?
+          entry.local
+        else
+          global_template = select_template(globals, total)
+          Renderer.render(
+            global_template.pattern,
+            bindings.merge(pattern: global_template.pattern, self: entry.local),
           )
-          globals = Array(labeller.global_template)
-          entry.global = if globals.empty?
-            entry.local
-          else
-            global_template = select_template(globals, total)
-            Renderer.render(
-              global_template.pattern,
-              bindings.merge(pattern: global_template.pattern, self: entry.local),
-            )
-          end
-          @result.add(build_label(entry, labeller))
+        end
+      end
+
+      # Substitutes the `%target…` markers (kaleidl/kaleidl-rs#103) from
+      # the completed label map: an id lookup over the labeled elements
+      # (the same map labels_by_element_id exposes), so a forward
+      # reference — the target labeled later in the walk — and a
+      # reference across a collection's parts resolve the same way. A
+      # target whose own label carries a marker resolves recursively; a
+      # cycle is an error.
+      def resolve_targets
+        has_markers = @plan.any? do |entry|
+          Renderer.target_marker?(entry.local) ||
+            Renderer.target_marker?(entry.global)
+        end
+        return unless has_markers
+
+        index_of = {}.compare_by_identity
+        by_id = {}
+        @plan.each_with_index do |entry, index|
+          index_of[entry] = index
+          id = entry.element.id
+          by_id[id] = index unless id.nil? || id.empty?
+        end
+        resolver = TargetResolver.new(
+          by_id: by_id,
+          local: @plan.map(&:local),
+          global: @plan.map(&:global),
+          hierarchical: @plan.map(&:hierarchical),
+          carrier: @plan.map do |entry|
+            entry.carrier_entry && index_of[entry.carrier_entry]
+          end,
+        )
+        resolved = @plan.map do |entry|
+          [resolver.expand(entry.local), resolver.expand(entry.global)]
+        end
+        @plan.each_with_index do |entry, index|
+          entry.local, entry.global = resolved[index]
         end
       end
 
@@ -311,6 +354,7 @@ module Kaleidl
           pn: entry.parent_hier,
           h: entry.hierarchical,
           parent: entry.carrier_entry&.global,
+          target: entry.element.target,
           labels: @labels,
         }
       end
@@ -327,6 +371,101 @@ module Kaleidl
         )
         label.element = entry.element
         label
+      end
+
+      # Expands the `%target…` markers of one labeling run against the
+      # plan's label map (kaleidl/kaleidl-rs#103): a marker names a
+      # target element id and a label form; the form resolves
+      # recursively so a target that is itself a reference resolves too.
+      # `stack` holds the (entry, form) pair being expanded for cycle
+      # detection, `cache` the forms already expanded.
+      class TargetResolver
+        MALFORMED = "malformed target marker in a rendered label"
+        private_constant :MALFORMED
+
+        def initialize(by_id:, local:, global:, hierarchical:, carrier:)
+          @by_id = by_id
+          @local = local
+          @global = global
+          @hierarchical = hierarchical
+          @carrier = carrier
+          @cache = {}
+          @stack = []
+        end
+
+        def expand(text)
+          return text unless Renderer.target_marker?(text)
+
+          out = +""
+          rest = text
+          while (at = rest.index(Renderer::TARGET_MARKER_OPEN))
+            out << rest[0, at]
+            after = rest[(at + 1)..]
+            sep = after.index(Renderer::TARGET_MARKER_SEP)
+            raise Kaleidl::ResolutionError, MALFORMED if sep.nil?
+
+            form = after[0, sep]
+            unless Renderer::TARGET_FORMS.include?(form)
+              raise Kaleidl::ResolutionError, MALFORMED
+            end
+            after_sep = after[(sep + 1)..]
+            close = after_sep.index(Renderer::TARGET_MARKER_CLOSE)
+            raise Kaleidl::ResolutionError, MALFORMED if close.nil?
+
+            id = after_sep[0, close]
+            out << value(id, form)
+            rest = after_sep[(close + 1)..]
+          end
+          out << rest
+          out
+        end
+
+        private
+
+        def value(id, form)
+          index = @by_id[id]
+          unless index
+            raise Kaleidl::ResolutionError,
+              "target reference names no labeled element: #{id.inspect}"
+          end
+
+          key = [index, form]
+          return @cache[key] if @cache.key?(key)
+          if @stack.include?(key)
+            raise Kaleidl::ResolutionError,
+              "cyclic target reference through element #{id.inspect}"
+          end
+
+          raw = raw_value(index, id, form)
+          @stack.push(key)
+          expanded = begin
+            expand(raw)
+          ensure
+            @stack.pop
+          end
+          @cache[key] = expanded
+        end
+
+        def raw_value(index, id, form)
+          case form
+          when "reference"
+            @global[index].to_s
+          when "assignment"
+            @local[index].to_s
+          when "hierarchical"
+            hierarchical = @hierarchical[index]
+            if hierarchical.nil?
+              raise Kaleidl::ResolutionError,
+                "template uses %target_h but the target element " \
+                "#{id.inspect} has no hierarchical label"
+            end
+
+            hierarchical
+          when "parent"
+            carrier = @carrier[index]
+            carrier ? @global[carrier].to_s : ""
+          end
+        end
       end
     end
   end

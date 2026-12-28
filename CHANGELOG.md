@@ -9,6 +9,17 @@ line continues unbroken.
 
 ### Added
 
+- Cross-references (kaleidl/kaleidl-rs#103): a `ContentElement` may
+  carry an optional `target` naming another element of the same content
+  tree, and label templates read the target's label through the
+  `%target` (reference), `%target_assignment` (assignment),
+  `%target_h` (hierarchical) and `%target_parent` (carrier global)
+  placeholders. Markers resolve recursively from the completed label
+  map after the whole tree is labeled, so forward references and
+  references across a collection's parts work alike; an unknown target,
+  a cycle, `%target_h` on a target without a hierarchical label, and a
+  placeholder on an element with no target raise
+  `Kaleidl::ResolutionError`.
 - LML modules (kaleidl/kaleidl-rs#87): a top-level `import "path"`
   adopts another LML file's instances (resolved relative to the importing
   file's directory, depth-first in file order; a diamond import loads
