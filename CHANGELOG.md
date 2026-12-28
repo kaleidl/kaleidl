@@ -5,6 +5,21 @@ as `ladl` from v0.1.0 through v0.1.5; at v0.1.6 it is renamed `kaleidl`
 — LADL stays the name of the language it implements — and the version
 line continues unbroken.
 
+## [Unreleased]
+
+### Added
+
+- LML modules (kaleidl/kaleidl-rs#87): a top-level `import "path"`
+  adopts another LML file's instances (resolved relative to the importing
+  file's directory, depth-first in file order; a diamond import loads
+  once, a cycle is an error), and the `override` instance keyword prefix
+  replaces the same-named imported instance at its position (same
+  instance type required). `Kaleidl.load_profile` resolves imports; the
+  root module adds `Kaleidl.load_lml_with_base(source, base_path)` and
+  `ProfileLoader` adds `load_lml_file`, `load_lml_file_with_imports` and
+  `load_lml_with_base`. `Kaleidl.load_lml(source)` has no base path and
+  refuses imports and bare overrides with errors naming the construct.
+
 ## [0.1.27] - 2026-12-26
 
 ### Changed

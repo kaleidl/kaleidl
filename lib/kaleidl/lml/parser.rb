@@ -22,6 +22,14 @@ module Kaleidl
     # inheritance as an `isa Base;` body statement with quoted instance
     # names. This parser accepts both spellings, the `Type "Name"` header
     # and the generic value forms above.
+    #
+    # Top-level `import "path"` directives are recorded on the
+    # Document (`imports`) and an `override` keyword prefix before an
+    # instance header is recorded on the Instance (`override`)
+    # (kaleidl/kaleidl-rs#87). The `override` keyword requires
+    # whitespace immediately after it: an identifier that merely starts
+    # with `override` (e.g. `overrideFoo "N" { ... }`) is an ordinary
+    # type/name.
     class Parser
       def self.parse(text)
         new(text).parse
@@ -36,15 +44,15 @@ module Kaleidl
       def parse
         document = Document.new
         until (@pos >= @tokens.size || peek.nil? || peek == [:punct, ""])
-          document.add_instance(parse_instance)
+          parse_statement(document)
         end
         document
       end
 
       private
 
-      def peek
-        @tokens[@pos]
+      def peek(offset = 0)
+        @tokens[@pos + offset]
       end
 
       def advance
@@ -63,15 +71,50 @@ module Kaleidl
         token
       end
 
+      def parse_statement(document)
+        if import_statement?
+          document.add_import(parse_import)
+        else
+          document.add_instance(parse_instance)
+        end
+      end
+
+      # `import "path"` — the ident `import` followed by a string. A
+      # `import Foo { ... }` (or a type name merely starting with
+      # `import`) is an instance, not a directive.
+      def import_statement?
+        token = peek
+        token && token[0] == :ident && token[1].casecmp?("import") &&
+          peek(1)&.first == :string
+      end
+
+      def parse_import
+        expect(:ident)
+        expect(:string)[1]
+      end
+
+      # The `override` keyword prefix requires whitespace immediately
+      # after it — the sealed grammar's `override_kw`; the lexer records
+      # on every identifier token whether whitespace followed it.
+      def override_keyword?(token)
+        token && token[0] == :ident && token[1].casecmp?("override") &&
+          token[2]
+      end
+
       def parse_instance
+        override = false
+        if override_keyword?(peek)
+          advance
+          override = true
+        end
         token = advance
         raise ParseError, "expected an instance declaration, got #{token.inspect}" unless token&.first == :ident
 
         if token[1].casecmp?("instance")
-          parse_typed_instance(nil)
+          parse_typed_instance(nil, override: override)
         elsif peek && peek.first == :string
           # MN 112 LML realization form: `Type "Name" { ... }`
-          parse_typed_instance(token[1])
+          parse_typed_instance(token[1], override: override)
         else
           # lutaml-lml form: `Type { isa Base; ... }` — the isa body
           # statement supplies the base class.
@@ -88,13 +131,14 @@ module Kaleidl
 
           Instance.new(name: token[1], base: base, attributes: attributes,
                        references: @current_refs.uniq,
-                       reference_paths: @current_ref_paths.uniq)
+                       reference_paths: @current_ref_paths.uniq,
+                       override: override)
         end
       end
 
       # `instance Name [< Base] { ... }` (draft) and, when `type` is
       # given, the MN 112 realization form `Type "Name" { ... }`.
-      def parse_typed_instance(type)
+      def parse_typed_instance(type, override: false)
         name = parse_name
         base = type
         if base.nil? && peek && peek == [:punct, "<"]
@@ -112,7 +156,8 @@ module Kaleidl
         @pending_isa = nil
         Instance.new(name: name, base: base, attributes: attributes,
                      references: @current_refs.uniq,
-                     reference_paths: @current_ref_paths.uniq)
+                     reference_paths: @current_ref_paths.uniq,
+                     override: override)
       end
 
       def parse_name
@@ -139,7 +184,7 @@ module Kaleidl
         token = advance
         raise ParseError, "unexpected token #{token.inspect} in instance body" unless token
 
-        if token == [:ident, "definition"] && peek != [:punct, "="]
+        if token[0] == :ident && token[1] == "definition" && peek != [:punct, "="]
           attributes["definition"] = parse_definition
         elsif allow_isa && token[1].casecmp?("isa") && peek != [:punct, "="]
           @pending_isa = expect(:ident)[1]
@@ -235,8 +280,13 @@ module Kaleidl
       end
 
       # Turns `.lml` source text into a flat token stream. `//` line
-      # comments are dropped.
+      # comments are dropped. Identifier tokens are
+      # `[:ident, name, whitespace_after]`: the third element records
+      # whether literal whitespace immediately followed the identifier
+      # (the `override` keyword requires it, kaleidl/kaleidl-rs#87).
       class Lexer
+        WHITESPACE = " \t\r\n"
+
         def initialize(text)
           @text = text.to_s
           @pos = 0
@@ -342,12 +392,11 @@ module Kaleidl
           start = @pos
           @pos += 1 while !eos? && @text[@pos] =~ /[A-Za-z0-9_]/
           ident = @text[start...@pos]
+          whitespace_after = !eos? && WHITESPACE.include?(@text[@pos])
           if ident == "definition" && next_nonspace_char == "{"
             @pending << [:raw_block, scan_raw_block]
-            [:ident, ident]
-          else
-            [:ident, ident]
           end
+          [:ident, ident, whitespace_after]
         end
 
         def next_nonspace_char
