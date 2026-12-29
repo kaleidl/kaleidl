@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "lutaml/model"
+require "precono"
 require "rhoella"
 
 # LADL — the Label Auto-assignment Definition Language.
@@ -51,6 +52,12 @@ module Kaleidl
   # Labeling engine
   autoload :Runtime, "kaleidl/runtime"
 
+  # Precono diagnostics and channels (kaleidl/kaleidl#114)
+  autoload :PRECONO_PROFILE, "kaleidl/precono"
+  autoload :PRECONO_CHANNELS, "kaleidl/precono"
+  autoload :NullHandler, "kaleidl/precono"
+  autoload :ChannelLogger, "kaleidl/precono"
+
   module_function
 
   # Loads a LADL profile from a file path, dispatching on the
@@ -61,7 +68,10 @@ module Kaleidl
   # release plan, each flavor profile lives in its flavor gem and each
   # taste profile in metanorma-taste.
   def load_profile(path)
-    ProfileLoader.load_file(path)
+    profile = ProfileLoader.load_file(path)
+    log("kaleidl.profile", "debug", "profile loaded",
+        attributes: { "path" => path.to_s })
+    profile
   end
 
   # Parses an LML profile source string (the textual realization) — the
@@ -101,6 +111,71 @@ module Kaleidl
     Builtins.data
     Sequences::Registry.defaults
     nil
+  end
+
+  # The Precono profile fragment of the kaleidl library (Precono schema
+  # 0.1.0): source "kaleidl", the KALEIDL_* diagnostic codes and the
+  # declared channel kaleidl.profile. A host aggregates the profiles of
+  # its providers into one Precono::Registry.
+  def precono_profile
+    PRECONO_PROFILE
+  end
+
+  # The channels the kaleidl library declares (the profile's `channels`).
+  def precono_channels
+    PRECONO_CHANNELS
+  end
+
+  # The Precono::Diagnostic record for a Kaleidl failure: the class's
+  # code (KALEIDL_PARSE_ERROR, KALEIDL_RESOLUTION_ERROR,
+  # KALEIDL_SEQUENCE_EXHAUSTED — KALEIDL_ERROR otherwise), severity
+  # "error", message the exception message, source "kaleidl". The error
+  # classes also carry `#diagnostic`.
+  def diagnostic_for(error)
+    code =
+      case error
+      when ParseError then "KALEIDL_PARSE_ERROR"
+      when ResolutionError then "KALEIDL_RESOLUTION_ERROR"
+      when SequenceExhaustedError then "KALEIDL_SEQUENCE_EXHAUSTED"
+      else "KALEIDL_ERROR"
+      end
+    Precono::Diagnostic.new(
+      code: code,
+      severity: "error",
+      message: error.message.to_s,
+      source: "kaleidl",
+    )
+  end
+
+  # The channel handler installed in this Ractor — a NullHandler (drops
+  # every event) while the host has not installed one.
+  def channel_handler
+    Ractor.current[:kaleidl_channel_handler] || NullHandler::INSTANCE
+  end
+
+  # Installs the channel sink for this Ractor: an object whose `#handle`
+  # takes a Precono::LogEvent. nil restores the NullHandler.
+  def channel_handler=(handler)
+    Ractor.current[:kaleidl_channel_handler] = handler
+    Ractor.current[:kaleidl_channel_logger] = nil
+    handler
+  end
+
+  # The per-Ractor channel logger: materialised from the frozen channel
+  # declarations and this Ractor's handler (a logger is never shared
+  # across Ractors).
+  def channel_logger
+    Ractor.current[:kaleidl_channel_logger] ||=
+      ChannelLogger.new(PRECONO_CHANNELS, channel_handler)
+  end
+
+  # Emits a telemetry event on a declared channel — e.g.
+  # `Kaleidl.log("kaleidl.profile", "debug", "profile loaded",
+  # attributes: { "path" => path })`. Returns the Precono::LogEvent, or
+  # nil when the channel is undeclared or the level is below the
+  # channel's declared minimum.
+  def log(channel, level, message = nil, attributes: nil)
+    channel_logger.emit(channel, level, message, attributes: attributes)
   end
 end
 

@@ -2,7 +2,15 @@
 
 module Kaleidl
   # Base error class for all LADL failures.
-  class Error < StandardError; end
+  class Error < StandardError
+    # The failure as a Precono::Diagnostic record (kaleidl/kaleidl#114):
+    # code KALEIDL_PARSE_ERROR / KALEIDL_RESOLUTION_ERROR /
+    # KALEIDL_SEQUENCE_EXHAUSTED for the subclasses, KALEIDL_ERROR for the
+    # base — severity "error", source "kaleidl".
+    def diagnostic
+      Kaleidl.diagnostic_for(self)
+    end
+  end
 
   # Raised when a `.lml` profile document cannot be parsed.
   class ParseError < Error; end
