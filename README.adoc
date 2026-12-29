@@ -411,6 +411,30 @@ MN 112 "Label catalog messages" specifies the mechanism, and the
 profile error law above covers a catalog that references a message
 neither source defines.
 
+== Diagnostics and channels (Precono)
+
+Failures are also exposed as [Precono](https://www.precono.org/)
+diagnostics (kaleidl/kaleidl#114): a rescued `Kaleidl::Error` carries its
+`Precono::Diagnostic` record — `error.diagnostic` (or
+`Kaleidl.diagnostic_for(error)`) — with the code
+`KALEIDL_PARSE_ERROR`, `KALEIDL_RESOLUTION_ERROR` or
+`KALEIDL_SEQUENCE_EXHAUSTED` (`KALEIDL_ERROR` otherwise), severity
+`"error"`, the exception message, and source `"kaleidl"`. The library
+prints nothing.
+
+`Kaleidl.precono_profile` is the library's Precono profile fragment
+(source `kaleidl`, its code dictionary and the declared channel
+`kaleidl.profile`); `Kaleidl.precono_channels` lists the declared
+channels, and `Precono.validate_profile(Kaleidl.precono_profile)`
+returns no violations.
+
+Profile-load telemetry goes through the declared `kaleidl.profile`
+channel: a host installs a handler per Ractor
+(`Kaleidl.channel_handler = handler`, an object whose `#handle` takes
+a `Precono::LogEvent`), each Ractor materialises its own
+`Kaleidl.channel_logger` from the frozen channel declarations, and the
+default `Kaleidl::NullHandler` drops every event.
+
 == Spec ambiguities and deviations
 
 MN 112 is a draft; the following points are ambiguous in the text and

@@ -7,6 +7,15 @@ line continues unbroken.
 
 ## [Unreleased]
 
+- Added: Precono diagnostics and channels (kaleidl/kaleidl#114): the
+  `precono` dependency; the `kaleidl` profile fragment
+  (`Kaleidl.precono_profile` / `Kaleidl.precono_channels`, source
+  `kaleidl`, the `KALEIDL_*` codes and the declared `kaleidl.profile`
+  channel); `Kaleidl::Error#diagnostic` / `Kaleidl.diagnostic_for(error)`
+  as a `Precono::Diagnostic`; per-Ractor `Kaleidl.channel_logger`
+  emitting `Precono::LogEvent` values to an installed handler
+  (`NullHandler` by default) on profile load.
+
 ## [0.1.28] - 2026-12-28
 
 ### Added

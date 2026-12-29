@@ -32,6 +32,7 @@ Gem::Specification.new do |spec|
     Dir["LICENSE.txt"] + Dir["README.adoc"]
   spec.require_paths = ["lib"]
 
+  spec.add_dependency "precono", "~> 0.1"
   spec.add_dependency "rhoella", "~> 0.3.83"
   spec.add_dependency "rhoella-cldr", "~> 0.2.44"
   spec.add_dependency "lutaml", "~> 0.12.48"
