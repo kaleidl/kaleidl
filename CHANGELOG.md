@@ -7,7 +7,11 @@ line continues unbroken.
 
 ## [Unreleased]
 
-- Added: Precono diagnostics and channels (kaleidl/kaleidl#114): the
+## [0.1.29] - 2026-12-29
+
+### Added
+
+- Precono diagnostics and channels (kaleidl/kaleidl#114): the
   `precono` dependency; the `kaleidl` profile fragment
   (`Kaleidl.precono_profile` / `Kaleidl.precono_channels`, source
   `kaleidl`, the `KALEIDL_*` codes and the declared `kaleidl.profile`
