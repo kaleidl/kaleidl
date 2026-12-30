@@ -1,0 +1,39 @@
+name: bundler-audit
+
+# Audits the resolved Ruby dependency set against the ruby-advisory-db
+# database on every pull request and default-branch push, plus weekly on
+# a schedule so new advisories surface without a code change.
+# Gemfile.lock is not committed; `bundle lock` resolves it first (the
+# same resolution a fresh `bundle install` performs), then the advisory
+# database is refreshed and checked.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "30 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+      - name: Install bundler-audit
+        run: gem install bundler-audit --no-document
+      - name: Resolve the dependency lockfile
+        run: bundle lock
+      - name: Refresh the advisory database
+        run: bundler-audit update
+      - name: Audit the resolved dependencies
+        run: bundler-audit check
