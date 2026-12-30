@@ -7,6 +7,8 @@ line continues unbroken.
 
 ## [Unreleased]
 
+## [0.1.30] - 2026-12-30
+
 ### Added
 
 - Profile lint (kaleidl/kaleidl-rs#101, kaleidl/kaleidl#118):
