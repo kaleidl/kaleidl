@@ -8,6 +8,11 @@ module Kaleidl
   class Profile
     attr_reader :style
 
+    # The profile's instances in declaration order: the parsed
+    # name/type/attributes records the loaders built the profile from —
+    # what the profile lint ({Kaleidl.lint}) inspects.
+    attr_reader :instances
+
     def initialize(style:, labellers: {}, contexts: {}, templates: {},
       sequences: {}, elements: {}, labels: {}, lml_instances: [])
       @style = style
@@ -17,7 +22,8 @@ module Kaleidl
       @sequences = sequences
       @elements = elements
       @labels = labels
-      @lml_instances = lml_instances
+      @lml_instances = lml_instances.dup.freeze
+      @instances = @lml_instances
     end
 
     # The profile as an LML document (the canonical
@@ -75,6 +81,11 @@ module Kaleidl
 
     def sequence_names
       @sequences.keys
+    end
+
+    # The lint findings of this profile ({Kaleidl.lint}).
+    def lint
+      Kaleidl.lint(self)
     end
   end
 end
