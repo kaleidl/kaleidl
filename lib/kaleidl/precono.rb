@@ -1,16 +1,31 @@
 # frozen_string_literal: true
 
 module Kaleidl
-  # The kaleidl library's Precono profile fragment (Precono schema 0.1.0,
+  # The classification label the kaleidl library's diagnostics and channel
+  # events carry (Precono schema 0.3.0): profile analysis output names
+  # instances of the profile under inspection and may carry host-local
+  # profile paths, so it is internal — not for redistribution by default.
+  PRECONO_CLASSIFICATION = "internal"
+
+  # The profile lint check code to the kaleidl profile diagnostic code.
+  LINT_CODES = {
+    "unreachable_instance" => "KALEIDL_UNREACHABLE_INSTANCE",
+    "context_without_labeller" => "KALEIDL_CONTEXT_WITHOUT_LABELLER",
+    "labeller_without_template" => "KALEIDL_LABELLER_WITHOUT_TEMPLATE",
+    "duplicate_labeller_id" => "KALEIDL_DUPLICATE_LABELLER_ID",
+    "sequence_shadows_builtin" => "KALEIDL_SEQUENCE_SHADOWS_BUILTIN",
+  }.freeze
+
+  # The kaleidl library's Precono profile fragment (Precono schema 0.3.0,
   # kaleidl/kaleidl#114): the `kaleidl` source, its diagnostic-code
-  # dictionary and its declared channels. Validated by
-  # `Precono.validate_profile`; hosts aggregate it into a
+  # dictionary, its extension declarations, and its declared channels.
+  # Validated by `Precono.validate_profile`; hosts aggregate it into a
   # `Precono::Registry`.
   PRECONO_PROFILE = Ractor.make_shareable(
     {
       "profile" => "kaleidl",
       "profile_version" => "0.1.0",
-      "schema_version" => "0.1.0",
+      "schema_version" => "0.3.0",
       "source" => "kaleidl",
       "description" =>
         "Kaleidl — the MN 112 (LADL) labeling engine: profile loading " \
@@ -40,6 +55,52 @@ module Kaleidl
           "summary" => "A sequence cannot produce the requested position.",
           "doc_url" => "https://www.kaleidl.org/",
         },
+        "KALEIDL_UNREACHABLE_INSTANCE" => {
+          "source" => "kaleidl",
+          "default_severity" => "warning",
+          "summary" => "A profile instance is not reachable from the label style.",
+          "doc_url" => "https://www.kaleidl.org/",
+        },
+        "KALEIDL_CONTEXT_WITHOUT_LABELLER" => {
+          "source" => "kaleidl",
+          "default_severity" => "warning",
+          "summary" => "A label context has no labeller.",
+          "doc_url" => "https://www.kaleidl.org/",
+        },
+        "KALEIDL_LABELLER_WITHOUT_TEMPLATE" => {
+          "source" => "kaleidl",
+          "default_severity" => "warning",
+          "summary" => "A labeller has no label template.",
+          "doc_url" => "https://www.kaleidl.org/",
+        },
+        "KALEIDL_DUPLICATE_LABELLER_ID" => {
+          "source" => "kaleidl",
+          "default_severity" => "warning",
+          "summary" => "More than one labeller shares the same model id.",
+          "doc_url" => "https://www.kaleidl.org/",
+        },
+        "KALEIDL_SEQUENCE_SHADOWS_BUILTIN" => {
+          "source" => "kaleidl",
+          "default_severity" => "warning",
+          "summary" => "A profile sequence shadows a built-in MN 112 sequence.",
+          "doc_url" => "https://www.kaleidl.org/",
+        },
+      },
+      "extensions" => {
+        "kaleidl.instance" => {
+          "type" => "string",
+          "description" =>
+            "Profile instance name involved in the diagnostic, e.g. a " \
+            "lint finding's instance.",
+          "applies_to" => %w[Diagnostic],
+          "classification" => "public",
+        },
+        "kaleidl.path" => {
+          "type" => "string",
+          "description" => "Profile file path involved in the diagnostic or event.",
+          "applies_to" => %w[Diagnostic LogEvent],
+          "classification" => "internal",
+        },
       },
       "channels" => [
         {
@@ -47,6 +108,7 @@ module Kaleidl
           "level" => "debug",
           "source" => "kaleidl",
           "description" => "Profile loading and validation telemetry.",
+          "classification" => "internal",
         },
       ],
     },
@@ -75,12 +137,16 @@ module Kaleidl
       @levels = channels.to_h do |channel|
         [channel["name"], LEVELS.index(channel["level"])]
       end
+      @classifications = channels.to_h do |channel|
+        [channel["name"], channel["classification"]]
+      end
       @handler = handler
     end
 
     # Emits `level` on a declared channel; returns the Precono::LogEvent,
     # or nil when the channel is not declared or the level is below the
-    # channel's declared minimum.
+    # channel's declared minimum. The event carries the channel's declared
+    # classification.
     def emit(channel, level, message = nil, attributes: nil)
       minimum = @levels[channel]
       index = LEVELS.index(level)
@@ -92,6 +158,7 @@ module Kaleidl
         level: level,
         message: message,
         attributes: attributes,
+        classification: @classifications[channel],
       )
       @handler.handle(event)
       event

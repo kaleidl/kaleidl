@@ -7,6 +7,25 @@ line continues unbroken.
 
 ## [Unreleased]
 
+### Added
+
+- Profile lint (kaleidl/kaleidl-rs#101, kaleidl/kaleidl#118):
+  `Kaleidl.lint(profile)` / `Profile#lint` mirror the core's lint — the
+  same five checks (`unreachable_instance`, `context_without_labeller`,
+  `labeller_without_template` (error), `duplicate_labeller_id`,
+  `sequence_shadows_builtin`), severities, messages and ordering.
+  `Kaleidl.lint_diagnostics(profile)` returns the findings as
+  `Precono::Diagnostic` values — the finding code mapped to its
+  `KALEIDL_*` profile code and the finding's instance carried as the
+  `kaleidl.instance` metadata — with a `Precono` `fix` on
+  `unreachable_instance` (a safe deletion whose abstract `Location`
+  names the instance by `symbol`); the diagnostics project to SARIF
+  through `Precono.to_sarif`. The Precono profile fragment targets
+  schema 0.3.0 and declares the five lint codes, the `kaleidl.instance` /
+  `kaleidl.path` extensions and the `kaleidl.profile` channel with
+  their classifications; diagnostics and channel events carry the
+  `internal` classification.
+
 ## [0.1.29] - 2026-12-29
 
 ### Added

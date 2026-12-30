@@ -419,13 +419,14 @@ diagnostics (kaleidl/kaleidl#114): a rescued `Kaleidl::Error` carries its
 `Kaleidl.diagnostic_for(error)`) — with the code
 `KALEIDL_PARSE_ERROR`, `KALEIDL_RESOLUTION_ERROR` or
 `KALEIDL_SEQUENCE_EXHAUSTED` (`KALEIDL_ERROR` otherwise), severity
-`"error"`, the exception message, and source `"kaleidl"`. The library
-prints nothing.
+`"error"`, the exception message, source `"kaleidl"` and the library's
+`"internal"` classification. The library prints nothing.
 
 `Kaleidl.precono_profile` is the library's Precono profile fragment
-(source `kaleidl`, its code dictionary and the declared channel
-`kaleidl.profile`); `Kaleidl.precono_channels` lists the declared
-channels, and `Precono.validate_profile(Kaleidl.precono_profile)`
+(Precono schema 0.3.0: source `kaleidl`, its code dictionary, the
+`kaleidl.instance` and `kaleidl.path` extension classifications and the
+declared channel `kaleidl.profile`); `Kaleidl.precono_channels` lists the
+declared channels, and `Precono.validate_profile(Kaleidl.precono_profile)`
 returns no violations.
 
 Profile-load telemetry goes through the declared `kaleidl.profile`
@@ -433,7 +434,29 @@ channel: a host installs a handler per Ractor
 (`Kaleidl.channel_handler = handler`, an object whose `#handle` takes
 a `Precono::LogEvent`), each Ractor materialises its own
 `Kaleidl.channel_logger` from the frozen channel declarations, and the
-default `Kaleidl::NullHandler` drops every event.
+default `Kaleidl::NullHandler` drops every event. Events carry the
+channel's declared `"internal"` classification.
+
+== Profile lint
+
+`Kaleidl.lint(profile)` (and `Profile#lint`) reviews a profile before it
+ships, from the profile alone — the core's lint
+(kaleidl/kaleidl-rs#101), with the same codes, severities, messages and
+ordering (most severe first): instances no path from the style reaches
+(`unreachable_instance`), contexts no labeller labels in
+(`context_without_labeller`), labellers without a template
+(`labeller_without_template`, an error), duplicate labeller ids
+(`duplicate_labeller_id`) and sequences shadowing a built-in
+(`sequence_shadows_builtin`). Each finding is a Hash with `code`,
+`severity`, `instance` and `message`.
+
+`Kaleidl.lint_diagnostics(profile)` returns the findings as
+`Precono::Diagnostic` values — classified `internal`, the finding code
+mapped to its `KALEIDL_*` profile code and its instance carried as the
+`kaleidl.instance` metadata. An `unreachable_instance` diagnostic carries
+a `Precono` `fix`: a safe deletion whose edit is anchored at an abstract
+`Location` naming the instance by `symbol`. The diagnostics project to
+SARIF 2.1.0 through `Precono.to_sarif(Kaleidl.lint_diagnostics(profile))`.
 
 == Spec ambiguities and deviations
 

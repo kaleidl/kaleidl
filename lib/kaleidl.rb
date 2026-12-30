@@ -44,6 +44,7 @@ module Kaleidl
   autoload :Lml, "kaleidl/lml"
   autoload :Profile, "kaleidl/profile"
   autoload :ProfileLoader, "kaleidl/profile_loader"
+  autoload :Lint, "kaleidl/lint"
 
   # Default sequences provided by the runtime (MN 112 "NumericSequence")
   autoload :Builtins, "kaleidl/builtins"
@@ -114,9 +115,9 @@ module Kaleidl
   end
 
   # The Precono profile fragment of the kaleidl library (Precono schema
-  # 0.1.0): source "kaleidl", the KALEIDL_* diagnostic codes and the
-  # declared channel kaleidl.profile. A host aggregates the profiles of
-  # its providers into one Precono::Registry.
+  # 0.3.0): source "kaleidl", the KALEIDL_* diagnostic codes and
+  # extensions, and the declared channel kaleidl.profile. A host
+  # aggregates the profiles of its providers into one Precono::Registry.
   def precono_profile
     PRECONO_PROFILE
   end
@@ -129,8 +130,9 @@ module Kaleidl
   # The Precono::Diagnostic record for a Kaleidl failure: the class's
   # code (KALEIDL_PARSE_ERROR, KALEIDL_RESOLUTION_ERROR,
   # KALEIDL_SEQUENCE_EXHAUSTED — KALEIDL_ERROR otherwise), severity
-  # "error", message the exception message, source "kaleidl". The error
-  # classes also carry `#diagnostic`.
+  # "error", message the exception message, source "kaleidl" and the
+  # library's internal classification. The error classes also carry
+  # `#diagnostic`.
   def diagnostic_for(error)
     code =
       case error
@@ -144,6 +146,52 @@ module Kaleidl
       severity: "error",
       message: error.message.to_s,
       source: "kaleidl",
+      classification: PRECONO_CLASSIFICATION,
+    )
+  end
+
+  # Lints a loaded profile (kaleidl/kaleidl-rs#101): the findings a
+  # reviewer wants before a profile ships, as an Array of Hashes — +code+
+  # (+unreachable_instance+, +context_without_labeller+,
+  # +labeller_without_template+, +duplicate_labeller_id+,
+  # +sequence_shadows_builtin+), +severity+ ("error" or "warning"),
+  # +instance+ (the instance name, or nil) and +message+ — most severe
+  # first. Computed from the profile alone; no document is needed.
+  def lint(profile)
+    Lint.findings(profile)
+  end
+
+  # The lint findings of {#lint} as Precono::Diagnostic values, one per
+  # finding: the finding code maps to a KALEIDL_* profile code, its
+  # severity and message are the finding's, and its instance is carried as
+  # the kaleidl.instance metadata extension. An unreachable_instance
+  # finding carries a Precono fix — a safe deletion whose abstract
+  # Location names the instance by symbol.
+  def lint_diagnostics(profile)
+    lint(profile).map { |finding| diagnostic_for_finding(finding) }
+  end
+
+  # The Precono::Diagnostic for one lint finding ({#lint_diagnostics}).
+  def diagnostic_for_finding(finding)
+    instance = finding["instance"]
+    metadata = instance.nil? ? nil : { "kaleidl.instance" => instance.to_s }
+    fix = nil
+    if finding["code"] == "unreachable_instance" && !instance.nil?
+      location = Precono::Location.new(symbol: instance.to_s)
+      fix = {
+        "applicability" => "safe",
+        "rationale" => "Delete unreachable instance #{instance.to_s.inspect} from the profile.",
+        "edits" => [{ "location" => location.to_h }],
+      }
+    end
+    Precono::Diagnostic.new(
+      code: LINT_CODES.fetch(finding["code"], "KALEIDL_ERROR"),
+      severity: finding["severity"],
+      message: finding["message"],
+      source: "kaleidl",
+      classification: PRECONO_CLASSIFICATION,
+      metadata: metadata,
+      fix: fix,
     )
   end
 
