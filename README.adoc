@@ -76,6 +76,39 @@ descendants inherit the nearest declaration. The same element type
 labels differently under different contexts — the clause inside the
 annex above is A.1, not Clause 2.
 
+== Command line
+
+The gem ships the `kaleidl` executable (`exe/kaleidl`, backed by
+`Kaleidl::CLI`), mirroring the other runtimes' command lines:
+
+    kaleidl label PROFILE DOCUMENT                       # {id: {assignment, reference}}
+    kaleidl label --format manifest PROFILE DOCUMENT     # full provenance per id
+    kaleidl verify PROFILE DOCUMENT [--labels FILE]      # drift check
+    kaleidl compile PROFILE out.kaleidl.json             # compiled-profile cache
+    kaleidl label --compiled out.kaleidl.json DOCUMENT   # label from the cache
+    kaleidl to-lml PROFILE                               # canonical LML realization
+    kaleidl validate PROFILE...                          # load check
+    kaleidl lint [--format text|json|sarif] PROFILE...   # profile findings
+    kaleidl diff OLD_PROFILE NEW_PROFILE DOCUMENT        # label/anchor diff
+    kaleidl lint-document [--format text|json|sarif] DOCUMENT
+    kaleidl profile list [--json]                        # convention catalogue
+    kaleidl init CONVENTION [--format lml|yaml] [--out FILE]
+    kaleidl version                                      # gem and engine version
+    kaleidl help
+
+`label` reads a profile (`.lml`, or `.yaml`/`.yml` as YAML; `--compiled`
+for the compiled form) and a document JSON in the testsuite vectors'
+shape (a `root` element, or the bare element, carrying `id`, `type`,
+`context`, `definition`, `number`, `target` and `children`); `--catalog`
+applies a host label catalog. `verify` compares the labels the document
+carries (inline `label` / `kaleidl-assignment` / `kaleidl-reference`
+fields, or a `{id: label}` map from `--labels`) against the profile and
+exits 1 on drift. `lint` and `lint-document` print findings as text, as
+JSON, or as SARIF 2.1.0 (`--format sarif`, or `--sarif` for `lint`).
+`profile list` and `init` read the convention profile library below.
+`version` prints `kaleidl <gem> (engine <version>)` (`Kaleidl.version`
+is the pure-Ruby engine's own version).
+
 == Architecture
 
 LADL models labeling over three object trees (MN 112 "Architecture"):
@@ -528,6 +561,66 @@ for every other element with its planned label. An element whose template
 depends on a failed element's target fails the same way. Errors are in
 document/plan order; with no errors the result is identical to `label()`.
 The strict `label()` is unchanged.
+
+== Label manifest (kaleidl/kaleidl-rs#85)
+
+`Runtime::Result#manifest` returns the explainable-labels record of
+every labeled element, keyed by element id in document order: each
+entry carries `assignment` (the label's `value`), `reference`,
+`hierarchical`, `sequence_value`, `position`, `labeller_id` and
+`anchor` (null when absent — the labeller declares no anchor or it
+rendered empty). Elements without a non-empty id are omitted; a
+repeated id keeps its first position and takes its last label.
+`Result#manifest_json` is the pretty-printed JSON with a trailing
+newline; `Label#manifest` is one label's record. `Runtime::Engine`
+exposes the last run's manifest through `#manifest` / `#manifest_json`
+(and its maps through `#labels_by_element_id` — alias `labels` — and
+`#anchors_by_element_id`). The CLI prints it with
+`kaleidl label --format manifest`.
+
+== Incremental relabel (kaleidl/kaleidl-rs#91)
+
+`Runtime::Engine#relabel(path, subtree)` replaces the subtree at
+`path` — a child-index path from the tree root (`[1, 0]` is the first
+child of the root's second child; an empty path replaces the root) —
+with `subtree`, a `ContentElement`, and returns the engine with its
+`result` / `labels_by_element_id` / `anchors_by_element_id` /
+`manifest` reflecting the edited tree. The pure-Ruby reference recomputes
+the edited tree, so the result is identical to a full `label` of the
+edited tree — anchors and their collision suffixes included — and
+relabels chain. The engine edits its own snapshot, never the caller's
+tree. `relabel` requires a completed `label()` (`label_report` leaves no
+relabel session) and raises `Kaleidl::Error` for a path not in the
+labeled tree or a malformed path.
+
+== Compiled profile (kaleidl/kaleidl-rs#86)
+
+`Kaleidl::COMPILED_PROFILE_SCHEMA` (`kaleidl-profile-compiled/1`),
+`Kaleidl.profile_to_compiled(profile)` (and `Profile#to_compiled`) write
+the compact JSON cache envelope — `{"schema", "instances"}` with each
+instance in the shared `{name, type, properties}` shape and references
+as `{"ref": Name}` mappings, the same bytes the core writes.
+`Kaleidl.load_profile_compiled(source)` is the inverse: it reloads the
+identical `Profile` through the loaders' validation — a foreign schema
+tag, malformed bytes, duplicate instance names and unresolved references
+are refused. The CLI exposes it as `kaleidl compile PROFILE [OUT]` and
+`kaleidl label --compiled PROFILE DOCUMENT`. Profiles compare equal
+(`Profile#==`) when they carry the same instance data, so the LML, YAML
+and compiled forms of a profile are interchangeable.
+
+== Convention profile library (kaleidl/kaleidl-testsuite#121)
+
+`lib/kaleidl/conventions.json` embeds the testsuite's
+`data/conventions.json` (`kaleidl-conventions/1`): seven ready-made
+labeling profiles — IETF RFC, IEEE-SA, legal, patents, academic, book
+and Markdown documentation — each with its `id`, `title`, `description`
+and both realizations (`lml` the source of truth, `yaml` its
+realization). `Kaleidl::Conventions` exposes them as frozen records:
+`all` (catalogue order), `ids`, `find(id)` and the `SCHEMA` tag, with
+`Convention#lml` / `#yaml` loadable through `Kaleidl.load_lml` /
+`Kaleidl.load_yaml`. The CLI lists them with `kaleidl profile list
+[--json]` and starts a profile from one with `kaleidl init CONVENTION
+[--format lml|yaml] [--out FILE]`.
 
 == Spec ambiguities and deviations
 

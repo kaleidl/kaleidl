@@ -44,9 +44,23 @@ module Kaleidl
   autoload :Lml, "kaleidl/lml"
   autoload :Profile, "kaleidl/profile"
   autoload :ProfileLoader, "kaleidl/profile_loader"
+  autoload :YamlLoader, "kaleidl/yaml_loader"
+  autoload :CompiledProfile, "kaleidl/compiled_profile"
   autoload :Lint, "kaleidl/lint"
   autoload :DocumentLint, "kaleidl/document_lint"
   autoload :DocumentFinding, "kaleidl/document_lint"
+
+  # The convention profile library (the testsuite's data/conventions.json)
+  # backing `kaleidl profile list` and `kaleidl init`.
+  autoload :Conventions, "kaleidl/conventions"
+
+  # The `kaleidl` command line (exe/kaleidl).
+  autoload :CLI, "kaleidl/cli"
+
+  # The schema tag of the compiled-profile form (kaleidl/kaleidl-rs#86):
+  # what {Kaleidl.profile_to_compiled} writes and
+  # {Kaleidl.load_profile_compiled} accepts.
+  COMPILED_PROFILE_SCHEMA = "kaleidl-profile-compiled/1"
 
   # Default sequences provided by the runtime (MN 112 "NumericSequence")
   autoload :Builtins, "kaleidl/builtins"
@@ -99,6 +113,30 @@ module Kaleidl
   # same module-level entry the native runtime exposes.
   def load_yaml(source)
     ProfileLoader.load_yaml(source)
+  end
+
+  # Compiles +profile+ into the cache form (kaleidl/kaleidl-rs#86): a
+  # compact JSON `kaleidl-profile-compiled/1` envelope the loaders read
+  # without the grammar. A frozen String carrying the core's bytes, so
+  # the same file loads in every runtime.
+  def profile_to_compiled(profile)
+    CompiledProfile.encode(profile).freeze
+  end
+
+  # Loads a compiled profile (the inverse of {profile_to_compiled}) → a
+  # {Kaleidl::Profile}. Refuses a foreign schema tag and anything the
+  # loaders refuse — a duplicate instance name, an unresolved `{ref:}` —
+  # so a stale or hand-edited cache never labels differently from its
+  # source.
+  def load_profile_compiled(source)
+    CompiledProfile.decode(source)
+  end
+
+  # The engine version: the pure-Ruby reference is its own engine, so
+  # this is the gem's {VERSION} (the same line the CLI's `version`
+  # command reports).
+  def version
+    VERSION
   end
 
   # Publishes the global read-only tier for Ractors — the Context

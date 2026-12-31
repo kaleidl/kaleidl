@@ -91,7 +91,6 @@ module Kaleidl
     end
 
     def load_yaml(text)
-      require_relative "yaml_loader"
       YamlLoader.load(text)
     end
 

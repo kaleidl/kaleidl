@@ -39,6 +39,26 @@ module Kaleidl
       Lml::Writer.write(@lml_instances)
     end
 
+    # The compiled-profile form (kaleidl/kaleidl-rs#86): the cache
+    # {Kaleidl.load_profile_compiled} reads without the grammar. A frozen
+    # String carrying the core's bytes.
+    def to_compiled
+      Kaleidl.profile_to_compiled(self)
+    end
+
+    # Two profiles are equal when they carry the same instance
+    # declarations in order — name, base, attributes, references and
+    # reference positions: the loader's data, so the LML, YAML and
+    # compiled realizations of the same profile compare equal.
+    def ==(other)
+      other.is_a?(Profile) && instance_data(self) == instance_data(other)
+    end
+    alias eql? ==
+
+    def hash
+      instance_data(self).hash
+    end
+
     def labeller(name)
       @labellers[name]
     end
@@ -86,6 +106,17 @@ module Kaleidl
     # The lint findings of this profile ({Kaleidl.lint}).
     def lint
       Kaleidl.lint(self)
+    end
+
+    private
+
+    # The instance data two profiles compare on: each declaration's
+    # name, base class, attributes and reference information, in order.
+    def instance_data(profile)
+      profile.instances.map do |instance|
+        [instance.name, instance.base, instance.attributes,
+         instance.references, instance.reference_paths, instance.override]
+      end
     end
   end
 end
