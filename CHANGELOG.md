@@ -5,6 +5,38 @@ as `ladl` from v0.1.0 through v0.1.5; at v0.1.6 it is renamed `kaleidl`
 — LADL stays the name of the language it implements — and the version
 line continues unbroken.
 
+## [0.1.33] - 2026-12-31
+
+### Added
+
+- JSON-LD label manifest export (kaleidl/kaleidl#134):
+  `Runtime::Result#manifest_jsonld` projects the label manifest into the
+  `kaleidl-label-manifest-jsonld/1` JSON-LD envelope — `@context`
+  (`@vocab` `https://www.kaleidl.org/ns#`, `labels` an `@list`),
+  `@type` `LabelManifest`, `schema` and `labels` — with one
+  `ElementLabel` per manifest entry, in the manifest's order and under
+  its rules, each carrying `element` (the element id) and the manifest
+  record's own members (`assignment`, `reference`, `hierarchical`,
+  `sequence_value`, `position`, `labeller_id` and `anchor`, null when
+  absent) in a fixed key order; `anchor` doubles as a stable fragment
+  identifier for standards-as-data addressing. An empty manifest still
+  emits the envelope with `"labels": []`.
+  `Result#manifest_jsonld_json` is the pretty-printed JSON (2-space
+  indent) with a trailing newline and empty arrays and objects kept on
+  one line (`[]`, `{}`), serialized byte-for-byte across Ruby versions
+  (`json` 2.x on Ruby 3.1–3.3 renders them across lines while Ruby 4.x
+  keeps them inline). `Runtime::Engine#manifest_jsonld` /
+  `#manifest_jsonld_json` expose the last run's envelope, and the CLI
+  prints it with `kaleidl label --format jsonld`.
+
+### Changed
+
+- Gemspec metadata refresh (kaleidl/kaleidl#134): `summary` ("Declarative
+  document labeling and numbering engine (MN 112 / LADL)") and
+  `description` rewritten, homepage set to `https://www.kaleidl.org`,
+  and `homepage_uri`, `source_code_uri`, `changelog_uri`,
+  `bug_tracker_uri` and `documentation_uri` metadata declared.
+
 ## [0.1.32] - 2026-12-31
 
 ### Added
