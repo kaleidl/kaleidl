@@ -20,6 +20,8 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.4"
+      - name: Check that CITATION.cff parses as YAML
+        run: ruby -ryaml -e 'YAML.load_file("CITATION.cff"); puts "CITATION.cff is valid YAML"'
       - run: bundle install
       - uses: actions/checkout@v7
         with:

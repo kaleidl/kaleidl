@@ -1,0 +1,37 @@
+name: coverage
+
+# Statement coverage of the rspec suite using Ruby's stdlib Coverage
+# (kaleidl/kaleidl#123): tools/coverage.rb runs the suite, prints the
+# summary and appends it to the job summary. No new gems.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  statement-coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+      - name: Install gem dependencies
+        run: bundle install
+      - name: Check out the kaleidl-testsuite
+        uses: actions/checkout@v7
+        with:
+          repository: kaleidl/kaleidl-testsuite
+          path: kaleidl-testsuite
+      - name: Statement coverage of the rspec suite
+        run: bundle exec ruby tools/coverage.rb
+        env:
+          KALEIDL_TESTSUITE: ${{ github.workspace }}/kaleidl-testsuite
