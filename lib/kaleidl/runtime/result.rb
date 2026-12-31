@@ -49,11 +49,28 @@ module Kaleidl
         label&.global_value
       end
 
-      # Labels keyed by the content element id (elements without an id
-      # are omitted).
+      # Labels keyed by the content element id (elements without a
+      # non-empty id are omitted).
       def labels_by_element_id
         @labels.each_with_object({}) do |label, hash|
-          hash[label.element.id] = label if label.element && label.element.id
+          next unless label.element
+          next if label.element.id.nil? || label.element.id.empty?
+
+          hash[label.element.id] = label
+        end
+      end
+
+      # Anchors keyed by the content element id, in document order
+      # (kaleidl/kaleidl-rs#136): elements without a non-empty id or
+      # without an anchor are omitted; a repeated id keeps its first
+      # position and takes the last anchor.
+      def anchors_by_element_id
+        @labels.each_with_object({}) do |label, hash|
+          next unless label.element
+          next if label.element.id.nil? || label.element.id.empty?
+          next if label.anchor.nil? || label.anchor.empty?
+
+          hash[label.element.id] = label.anchor
         end
       end
 

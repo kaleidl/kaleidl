@@ -16,6 +16,15 @@ module Kaleidl
     "sequence_shadows_builtin" => "KALEIDL_SEQUENCE_SHADOWS_BUILTIN",
   }.freeze
 
+  # The document lint check code to the kaleidl profile diagnostic code
+  # (kaleidl/kaleidl-rs#136).
+  DOCUMENT_LINT_CODES = {
+    "missing_element_id" => "KALEIDL_MISSING_ELEMENT_ID",
+    "duplicate_element_id" => "KALEIDL_DUPLICATE_ELEMENT_ID",
+    "self_target" => "KALEIDL_SELF_TARGET",
+    "dangling_target" => "KALEIDL_DANGLING_TARGET",
+  }.freeze
+
   # The kaleidl library's Precono profile fragment (Precono schema 0.3.0,
   # kaleidl/kaleidl#114): the `kaleidl` source, its diagnostic-code
   # dictionary, its extension declarations, and its declared channels.
@@ -85,6 +94,31 @@ module Kaleidl
           "summary" => "A profile sequence shadows a built-in MN 112 sequence.",
           "doc_url" => "https://www.kaleidl.org/",
         },
+        "KALEIDL_MISSING_ELEMENT_ID" => {
+          "source" => "kaleidl",
+          "default_severity" => "warning",
+          "summary" => "A content element has no id.",
+          "doc_url" => "https://www.kaleidl.org/",
+        },
+        "KALEIDL_DUPLICATE_ELEMENT_ID" => {
+          "source" => "kaleidl",
+          "default_severity" => "error",
+          "summary" => "More than one content element uses the same id.",
+          "doc_url" => "https://www.kaleidl.org/",
+        },
+        "KALEIDL_SELF_TARGET" => {
+          "source" => "kaleidl",
+          "default_severity" => "error",
+          "summary" => "A content element targets itself.",
+          "doc_url" => "https://www.kaleidl.org/",
+        },
+        "KALEIDL_DANGLING_TARGET" => {
+          "source" => "kaleidl",
+          "default_severity" => "error",
+          "summary" =>
+            "A content element targets an id no element in the document has.",
+          "doc_url" => "https://www.kaleidl.org/",
+        },
       },
       "extensions" => {
         "kaleidl.instance" => {
@@ -92,6 +126,14 @@ module Kaleidl
           "description" =>
             "Profile instance name involved in the diagnostic, e.g. a " \
             "lint finding's instance.",
+          "applies_to" => %w[Diagnostic],
+          "classification" => "public",
+        },
+        "kaleidl.element" => {
+          "type" => "string",
+          "description" =>
+            "Content element id involved in the diagnostic, e.g. a " \
+            "document lint finding's element or a label error's element.",
           "applies_to" => %w[Diagnostic],
           "classification" => "public",
         },

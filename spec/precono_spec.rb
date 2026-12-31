@@ -38,9 +38,14 @@ RSpec.describe "Precono diagnostics and channels (kaleidl/kaleidl#114)" do
       "KALEIDL_LABELLER_WITHOUT_TEMPLATE",
       "KALEIDL_DUPLICATE_LABELLER_ID",
       "KALEIDL_SEQUENCE_SHADOWS_BUILTIN",
+      "KALEIDL_MISSING_ELEMENT_ID",
+      "KALEIDL_DUPLICATE_ELEMENT_ID",
+      "KALEIDL_SELF_TARGET",
+      "KALEIDL_DANGLING_TARGET",
     )
     expect(profile["extensions"]["kaleidl.path"]["classification"]).to eq("internal")
     expect(profile["extensions"]["kaleidl.instance"]["classification"]).to eq("public")
+    expect(profile["extensions"]["kaleidl.element"]["classification"]).to eq("public")
     expect(Kaleidl.precono_channels.map { |channel| channel["name"] })
       .to include("kaleidl.profile")
     expect(Kaleidl.precono_channels.first["classification"]).to eq("internal")

@@ -34,7 +34,7 @@ module Kaleidl
       Entry = Struct.new(:element, :type, :labeller, :labeller_name,
         :context_name, :carrier_object_id, :carrier_entry, :position,
         :raw_value, :parent_hier, :parent_entry, :hierarchical, :local,
-        :global, keyword_init: true)
+        :global, :anchor, keyword_init: true)
 
       attr_reader :result, :resolved
 
@@ -66,17 +66,56 @@ module Kaleidl
       # Kaleidl::Runtime::Result (frozen: the run's output is read-only;
       # {Result#make_shareable} makes it shareable across Ractors).
       def label(root)
-        @result = Result.new
-        @plan = []
-        @totals = Hash.new(0)
-        @counts = Hash.new(0)
+        reset_run
         walk(root, [])
         render
         @result.freeze
       end
       alias label_document label
 
+      # Error-tolerant labeling (kaleidl/kaleidl-rs#136): the same plan
+      # as {#label}, but each element renders independently — an element
+      # that fails while rendering or resolving its `%target…` markers
+      # is recorded as a LabelError and omitted from the result, while
+      # every other element keeps its planned label. A planning (walk)
+      # failure returns an empty Result and the single planning error.
+      # Errors are in document/plan order; with no errors the result is
+      # identical to {#label}.
+      def label_report(root)
+        reset_run
+        begin
+          walk(root, [])
+        rescue Kaleidl::Error => e
+          return LabelReport.new(
+            result: Result.new.freeze,
+            errors: [label_error(nil, e)],
+          )
+        end
+
+        failed = {}
+        errors = {}
+        @plan.each_with_index do |entry, index|
+          render_entry(entry)
+        rescue Kaleidl::Error => e
+          failed[index] = true
+          errors[index] = label_error(entry, e)
+          clear_entry(entry)
+        end
+
+        resolve_targets_recovering(failed, errors)
+        build_results(failed)
+        ordered = errors.keys.sort.map { |index| errors[index] }
+        LabelReport.new(result: @result.freeze, errors: ordered)
+      end
+
       private
+
+      def reset_run
+        @result = Result.new
+        @plan = []
+        @totals = Hash.new(0)
+        @counts = Hash.new(0)
+      end
 
       # MN 112 step 1 has two independent resolutions:
       #
@@ -272,14 +311,29 @@ module Kaleidl
       # holds, else the first unconditional, else the first), then
       # rendering with the sequence value, the parent-labeller value and
       # the carrier element's label. Once every entry has rendered, the
-      # `%target…` markers resolve against the completed label map.
+      # `%target…` markers resolve against the completed label map and
+      # the rendered anchors take document-unique forms.
       def render
         @plan.each { |entry| render_entry(entry) }
         resolve_targets
-        @plan.each { |entry| @result.add(build_label(entry, entry.labeller)) }
+        build_results
       end
 
-      # Renders one plan entry's local and global label strings.
+      # Builds the result's labels in document (plan) order, assigning
+      # unique anchors; entries flagged in `failed` (the elements that
+      # failed rendering in a label report) are left out.
+      def build_results(failed = nil)
+        assigned = {}
+        @plan.each_with_index do |entry, index|
+          next if failed && failed[index]
+
+          anchor = unique_anchor(entry.anchor, assigned)
+          @result.add(build_label(entry, entry.labeller, anchor))
+        end
+      end
+
+      # Renders one plan entry's local and global label strings and its
+      # anchor pattern.
       def render_entry(entry)
         labeller = entry.labeller
         total = @counts.fetch(counter_key(entry.carrier_object_id,
@@ -302,6 +356,44 @@ module Kaleidl
             bindings.merge(pattern: global_template.pattern, self: entry.local),
           )
         end
+        entry.anchor = render_anchor(entry, labeller, bindings)
+      end
+
+      # The anchor pattern (kaleidl/kaleidl-rs#136), rendered after the
+      # local label with the local template's bindings and `self` the
+      # element's rendered local label. An empty rendering assigns no
+      # anchor (not an error); `%target…` markers resolve later with
+      # the rest of the entry's text.
+      def render_anchor(entry, labeller, bindings)
+        pattern = labeller.anchor
+        return nil if pattern.nil? || pattern.empty?
+
+        rendered = Renderer.render(
+          pattern, bindings.merge(pattern: pattern, self: entry.local)
+        )
+        rendered.empty? ? nil : rendered
+      end
+
+      # The document-unique anchor for a rendered anchor string: the
+      # first occurrence keeps the base form, a later occurrence takes
+      # the first unused `base-2`, `base-3`, ...; an empty (or absent)
+      # rendering assigns no anchor.
+      def unique_anchor(base, assigned)
+        return nil if base.nil? || base.empty?
+
+        unless assigned.key?(base)
+          assigned[base] = true
+          return base
+        end
+
+        suffix = 2
+        candidate = "#{base}-#{suffix}"
+        while assigned.key?(candidate)
+          suffix += 1
+          candidate = "#{base}-#{suffix}"
+        end
+        assigned[candidate] = true
+        candidate
       end
 
       # Substitutes the `%target…` markers (kaleidl/kaleidl-rs#103) from
@@ -312,20 +404,74 @@ module Kaleidl
       # target whose own label carries a marker resolves recursively; a
       # cycle is an error.
       def resolve_targets
-        has_markers = @plan.any? do |entry|
-          Renderer.target_marker?(entry.local) ||
-            Renderer.target_marker?(entry.global)
-        end
+        has_markers = @plan.any? { |entry| entry_has_target_markers?(entry) }
         return unless has_markers
 
+        resolver = target_resolver(@plan.each_index.to_a)
+        resolved = @plan.map do |entry|
+          [resolver.expand(entry.local), resolver.expand(entry.global),
+           resolver.expand(entry.anchor)]
+        end
+        @plan.each_with_index do |entry, index|
+          entry.local, entry.global, entry.anchor = resolved[index]
+        end
+      end
+
+      # The error-tolerant target resolution of {#label_report}: entries
+      # whose markers fail are dropped, and the surviving entries resolve
+      # again against the surviving set, so an element that depends on a
+      # failed element's target fails the same way. Failed entries are
+      # recorded in `failed` and `errors`.
+      def resolve_targets_recovering(failed, errors)
+        usable = @plan.each_index.reject { |index| failed[index] }
+        loop do
+          resolver = target_resolver(usable)
+          resolved = {}
+          new_failures = []
+          usable.each do |index|
+            entry = @plan[index]
+            next unless entry_has_target_markers?(entry)
+
+            begin
+              resolved[index] = [
+                resolver.expand(entry.local),
+                resolver.expand(entry.global),
+                resolver.expand(entry.anchor),
+              ]
+            rescue Kaleidl::Error => e
+              new_failures << [index, e]
+            end
+          end
+          if new_failures.empty?
+            resolved.each do |index, values|
+              entry = @plan[index]
+              entry.local, entry.global, entry.anchor = values
+            end
+            break
+          end
+
+          new_failures.each do |index, error|
+            usable.delete(index)
+            failed[index] = true
+            entry = @plan[index]
+            errors[index] = label_error(entry, error)
+            clear_entry(entry)
+          end
+        end
+      end
+
+      # A TargetResolver over the plan entries at `indices` (the failed
+      # entries of a label report are left out of the id index).
+      def target_resolver(indices)
         index_of = {}.compare_by_identity
         by_id = {}
-        @plan.each_with_index do |entry, index|
-          index_of[entry] = index
+        @plan.each_with_index { |entry, index| index_of[entry] = index }
+        indices.each do |index|
+          entry = @plan[index]
           id = entry.element.id
           by_id[id] = index unless id.nil? || id.empty?
         end
-        resolver = TargetResolver.new(
+        TargetResolver.new(
           by_id: by_id,
           local: @plan.map(&:local),
           global: @plan.map(&:global),
@@ -334,12 +480,28 @@ module Kaleidl
             entry.carrier_entry && index_of[entry.carrier_entry]
           end,
         )
-        resolved = @plan.map do |entry|
-          [resolver.expand(entry.local), resolver.expand(entry.global)]
-        end
-        @plan.each_with_index do |entry, index|
-          entry.local, entry.global = resolved[index]
-        end
+      end
+
+      def entry_has_target_markers?(entry)
+        Renderer.target_marker?(entry.local) ||
+          Renderer.target_marker?(entry.global) ||
+          Renderer.target_marker?(entry.anchor)
+      end
+
+      def clear_entry(entry)
+        entry.local = nil
+        entry.global = nil
+        entry.anchor = nil
+      end
+
+      def label_error(entry, error)
+        element = entry&.element&.id
+        element = nil if element.nil? || element.empty?
+        LabelError.new(
+          element: element,
+          code: Kaleidl.error_code(error),
+          message: error.message.to_s,
+        )
       end
 
       def select_template(templates, total)
@@ -359,7 +521,7 @@ module Kaleidl
         }
       end
 
-      def build_label(entry, labeller)
+      def build_label(entry, labeller, anchor = nil)
         label = Kaleidl::Label.new(
           value: entry.local,
           global_value: entry.global,
@@ -368,6 +530,7 @@ module Kaleidl
           position: entry.position,
           labeller_id: labeller.id,
           content_element: entry.element.id,
+          anchor: anchor,
         )
         label.element = entry.element
         label

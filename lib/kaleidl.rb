@@ -45,6 +45,8 @@ module Kaleidl
   autoload :Profile, "kaleidl/profile"
   autoload :ProfileLoader, "kaleidl/profile_loader"
   autoload :Lint, "kaleidl/lint"
+  autoload :DocumentLint, "kaleidl/document_lint"
+  autoload :DocumentFinding, "kaleidl/document_lint"
 
   # Default sequences provided by the runtime (MN 112 "NumericSequence")
   autoload :Builtins, "kaleidl/builtins"
@@ -56,6 +58,9 @@ module Kaleidl
   # Precono diagnostics and channels (kaleidl/kaleidl#114)
   autoload :PRECONO_PROFILE, "kaleidl/precono"
   autoload :PRECONO_CHANNELS, "kaleidl/precono"
+  autoload :PRECONO_CLASSIFICATION, "kaleidl/precono"
+  autoload :LINT_CODES, "kaleidl/precono"
+  autoload :DOCUMENT_LINT_CODES, "kaleidl/precono"
   autoload :NullHandler, "kaleidl/precono"
   autoload :ChannelLogger, "kaleidl/precono"
 
@@ -134,20 +139,25 @@ module Kaleidl
   # library's internal classification. The error classes also carry
   # `#diagnostic`.
   def diagnostic_for(error)
-    code =
-      case error
-      when ParseError then "KALEIDL_PARSE_ERROR"
-      when ResolutionError then "KALEIDL_RESOLUTION_ERROR"
-      when SequenceExhaustedError then "KALEIDL_SEQUENCE_EXHAUSTED"
-      else "KALEIDL_ERROR"
-      end
     Precono::Diagnostic.new(
-      code: code,
+      code: error_code(error),
       severity: "error",
       message: error.message.to_s,
       source: "kaleidl",
       classification: PRECONO_CLASSIFICATION,
     )
+  end
+
+  # The KALEIDL_* diagnostic code a Kaleidl error maps to: the error
+  # class's code (KALEIDL_PARSE_ERROR, KALEIDL_RESOLUTION_ERROR,
+  # KALEIDL_SEQUENCE_EXHAUSTED — KALEIDL_ERROR otherwise).
+  def error_code(error)
+    case error
+    when ParseError then "KALEIDL_PARSE_ERROR"
+    when ResolutionError then "KALEIDL_RESOLUTION_ERROR"
+    when SequenceExhaustedError then "KALEIDL_SEQUENCE_EXHAUSTED"
+    else "KALEIDL_ERROR"
+    end
   end
 
   # Lints a loaded profile (kaleidl/kaleidl-rs#101): the findings a
@@ -192,6 +202,55 @@ module Kaleidl
       classification: PRECONO_CLASSIFICATION,
       metadata: metadata,
       fix: fix,
+    )
+  end
+
+  # Document lint (kaleidl/kaleidl-rs#136): structural findings over a
+  # content tree alone, no profile needed — an Array of DocumentFinding
+  # values in depth-first pre-order, per element in the fixed rule order
+  # missing_element_id, duplicate_element_id, self_target,
+  # dangling_target.
+  def lint_document(tree)
+    DocumentLint.findings(tree)
+  end
+
+  # The document-lint findings as Precono::Diagnostic values, one per
+  # finding: the finding code maps to its KALEIDL_* profile code, its
+  # severity and message are the finding's, and its element id is
+  # carried as the kaleidl.element metadata extension when present.
+  def document_lint_diagnostics(findings)
+    Array(findings).map { |finding| diagnostic_for_document_finding(finding) }
+  end
+
+  # The Precono::Diagnostic for one document-lint finding
+  # ({#document_lint_diagnostics}).
+  def diagnostic_for_document_finding(finding)
+    element = finding.element
+    metadata = element.nil? ? nil : { "kaleidl.element" => element.to_s }
+    Precono::Diagnostic.new(
+      code: DOCUMENT_LINT_CODES.fetch(finding.code, "KALEIDL_ERROR"),
+      severity: finding.severity,
+      message: finding.message,
+      source: "kaleidl",
+      classification: PRECONO_CLASSIFICATION,
+      metadata: metadata,
+    )
+  end
+
+  # The Precono::Diagnostic for one LabelError of an
+  # {Runtime::Engine#label_report} run: its code, severity "error", its
+  # message and the element id as the kaleidl.element metadata extension
+  # when present.
+  def diagnostic_for_label_error(error)
+    element = error.element
+    metadata = element.nil? ? nil : { "kaleidl.element" => element.to_s }
+    Precono::Diagnostic.new(
+      code: error.code,
+      severity: "error",
+      message: error.message.to_s,
+      source: "kaleidl",
+      classification: PRECONO_CLASSIFICATION,
+      metadata: metadata,
     )
   end
 

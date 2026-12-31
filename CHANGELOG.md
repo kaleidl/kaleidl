@@ -7,6 +7,36 @@ line continues unbroken.
 
 ## [Unreleased]
 
+### Added
+
+- Anchors (kaleidl/kaleidl-rs#136, kaleidl/kaleidl#124): a `Labeller`
+  accepts an optional `anchor` inline template pattern string, declared
+  through the lutaml-model attribute mapping and preserved by the LML
+  and YAML loaders and `to_lml`. The anchor renders after the local
+  label with the local template's bindings (`%n`, `%pn`, `%h`,
+  `%parent`, `%self`, `%target…`, `{key}`) and is made unique per
+  document in plan order by `base-2`, `base-3`, … suffixing; an empty
+  rendering assigns no anchor. `Result#anchors_by_element_id`,
+  `Label#anchor` (hash/JSON mappings emit `anchor` null when absent) and
+  anchors recomputed fresh on every label run complete the surface.
+- Document lint (kaleidl/kaleidl-rs#136, kaleidl/kaleidl#124):
+  `Kaleidl.lint_document(tree)` returns `DocumentFinding` values
+  (`code`, `severity`, `element`, `message`, with `to_hash`/`to_json`
+  forms) in depth-first pre-order for the four rules
+  (`missing_element_id`, `duplicate_element_id`, `self_target`,
+  `dangling_target`); `Kaleidl.document_lint_diagnostics(findings)` maps
+  them to `Precono::Diagnostic` values carrying the `kaleidl.element`
+  metadata. The Precono profile fragment declares the four `KALEIDL_*`
+  codes and the `kaleidl.element` extension.
+- Error-tolerant labeling (kaleidl/kaleidl-rs#136, kaleidl/kaleidl#124):
+  `Runtime::Engine#label_report(tree)` returns a `LabelReport` with the
+  successful `result` and the `LabelError` records for elements that
+  failed rendering or target resolution (planning failures yield an
+  empty result and the single error); `LabelError#diagnostic` /
+  `Kaleidl.diagnostic_for_label_error` map an error to a
+  `Precono::Diagnostic` with the `kaleidl.element` metadata. Strict
+  `label()` is unchanged.
+
 ## [0.1.30] - 2026-12-30
 
 ### Added

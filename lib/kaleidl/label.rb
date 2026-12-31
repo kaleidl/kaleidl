@@ -12,6 +12,10 @@ module Kaleidl
     attribute :position, :integer
     attribute :labeller_id, :string
     attribute :content_element, :string
+    # The document-unique anchor the element was assigned
+    # (kaleidl/kaleidl-rs#136); nil when the labeller declares no anchor
+    # or it renders empty.
+    attribute :anchor, :string
 
     hsh do
       map "value", to: :value
@@ -21,6 +25,18 @@ module Kaleidl
       map "position", to: :position
       map "labeller_id", to: :labeller_id
       map "content_element", to: :content_element
+      map "anchor", to: :anchor, render_nil: :as_nil
+    end
+
+    json do
+      map "value", to: :value
+      map "global_value", to: :global_value
+      map "hierarchical", to: :hierarchical
+      map "sequence_value", to: :sequence_value
+      map "position", to: :position
+      map "labeller_id", to: :labeller_id
+      map "content_element", to: :content_element
+      map "anchor", to: :anchor, render_nil: :as_nil
     end
 
     # The runtime element this label is attached to. Not serialized: the
