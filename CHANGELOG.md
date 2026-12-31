@@ -5,6 +5,12 @@ as `ladl` from v0.1.0 through v0.1.5; at v0.1.6 it is renamed `kaleidl`
 — LADL stays the name of the language it implements — and the version
 line continues unbroken.
 
+## [0.1.34] - 2027-01-01
+
+### Added
+
+- Repository guide `AGENTS.md` (kaleidl/kaleidl#137).
+
 ## [0.1.33] - 2026-12-31
 
 ### Added
