@@ -77,6 +77,13 @@ line continues unbroken.
   `{name, type, properties}` instance list (shared with the compiled
   cache).
 
+### Fixed
+
+- `Runtime::Result#manifest_json` renders an empty manifest as `{}`
+  followed by a newline on every Ruby version (Ruby 3.1–3.3's
+  `JSON.pretty_generate({})` is `"{\n}"`), matching the core's
+  `Result::manifest_json`.
+
 ## [0.1.31] - 2026-12-31
 
 ### Added

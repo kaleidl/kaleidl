@@ -219,5 +219,14 @@ RSpec.describe "the label manifest (kaleidl/kaleidl-rs#85)" do
       expect(json).to include("\n  \"c1\": {\n")
       expect(JSON.parse(json)).to eq(expected_manifest)
     end
+
+    it "renders an empty manifest as {} with a trailing newline on every Ruby version" do
+      expect(Kaleidl::Runtime::Result.new.manifest_json).to eq("{}\n")
+
+      engine = Kaleidl::Runtime::Engine.new(profile)
+      engine.label(el("document", "doc", [], context: "DocumentContext"))
+      expect(engine.manifest).to eq({})
+      expect(engine.manifest_json).to eq("{}\n")
+    end
   end
 end
