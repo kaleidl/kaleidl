@@ -7,8 +7,8 @@ module Kaleidl
   # The `kaleidl` command line: label a document tree, verify the labels
   # a document carries, compile profiles to the cache form, print a
   # profile's canonical LML, validate profiles, lint profiles and
-  # documents, diff two profiles, list and initialize convention
-  # profiles, print the versions.
+  # documents, diff two profiles, report error-tolerant labeling, list
+  # and initialize convention and flavor profiles, print the versions.
   module CLI
     USAGE = <<~USAGE
       usage: kaleidl <command> [options] [args]
@@ -20,6 +20,16 @@ module Kaleidl
             each label's provenance: hierarchical path, sequence_value,
             position, labeller_id and anchor; --compiled reads a compiled
             profile
+        label-report [--catalog FILE] [--compiled] [--format json|text] PROFILE DOCUMENT
+            error-tolerant labeling: every element that renders keeps its
+            label, every element that fails is omitted and recorded under
+            "errors"; prints the report {labels, anchors, errors} as pretty
+            JSON with --format json (default, the testsuite label-report
+            vectors' shape), or with --format text one
+            <id><TAB><assignment><TAB><reference><TAB><anchor> line per
+            labeled element (anchor empty when absent) followed by one
+            error<TAB><element><TAB><code><TAB><message> line per error;
+            exits 0 even when errors is non-empty
         verify [--labels FILE] [--catalog FILE] [--format text|json] [--compiled] PROFILE DOCUMENT
             re-label the document and check the labels the document
             carries — each element's "label" (or "kaleidl-assignment" /
@@ -55,16 +65,18 @@ module Kaleidl
             per line (code, severity, element, message) with --format
             text, an array of findings with --format json, or SARIF 2.1.0
             JSON with --format sarif (Precono.to_sarif)
-        profile list [--json]
-            list the convention profile library: one
-            <id><TAB><title><TAB><description> line per convention in
-            catalogue order, or a JSON array of {id, title, description}
-            entries with --json
+        profile list [--conventions|--flavors] [--json]
+            list a profile catalogue: the convention profile library by
+            default (--conventions), or the Metanorma flavor profiles
+            (--flavors); one <id><TAB><title><TAB><description> line per
+            profile in catalogue order, or a JSON array of {id, title,
+            description} entries with --json
         init CONVENTION [--format lml|yaml] [--out FILE]
-            write a convention's profile source to stdout (or to FILE
-            with --out): the LML source by default, or its YAML
-            realization with --format yaml; an unknown CONVENTION exits
-            2 naming the valid ids
+        init --flavor ID [--format lml|yaml] [--out FILE]
+            write a convention or flavor profile's source to stdout (or
+            to FILE with --out): the LML source by default, or its YAML
+            realization with --format yaml; an unknown CONVENTION or
+            flavor exits 2 naming the valid ids
         version
             the gem version and the engine (core) version
 
@@ -91,6 +103,7 @@ module Kaleidl
       command, *rest = argv
       case command
       when "label" then label(rest)
+      when "label-report" then label_report(rest)
       when "verify" then verify(rest)
       when "compile" then compile(rest)
       when "to-lml" then to_lml(rest)
@@ -159,6 +172,63 @@ module Kaleidl
         $stdout.puts JSON.generate(out)
       end
       0
+    end
+
+    # `kaleidl label-report`: error-tolerant labeling — the conformance
+    # report {labels, anchors, errors} of `Runtime::Engine#label_report`,
+    # as pretty JSON (default, the testsuite vectors' shape) or one line
+    # per labeled element then one line per error with `--format text`.
+    # Exits 0 even when errors is non-empty: the report is the result.
+    def label_report(argv)
+      usage = "usage: kaleidl label-report [--catalog FILE] [--compiled] [--format json|text] PROFILE DOCUMENT"
+      catalog_path = nil
+      format = "json"
+      compiled = false
+      begin
+        OptionParser.new do |opts|
+          opts.banner = usage
+          opts.on("--catalog FILE", "host label catalog: JSON message id -> Fluent pattern") { |v| catalog_path = v }
+          opts.on("--format FORMAT", %w[json text], "json (default) or text") { |v| format = v }
+          opts.on("--compiled", "PROFILE is a compiled profile (kaleidl compile), not LML or YAML") { compiled = true }
+        end.parse!(argv)
+      rescue OptionParser::ParseError => e
+        raise Failure.new("#{usage} (#{e.message})", 2)
+      end
+      profile_path, document_path = argv
+      raise Failure.new(usage, 2) unless profile_path && document_path && argv.length == 2
+
+      profile = load_profile_arg(profile_path, compiled: compiled)
+      document = JSON.parse(File.read(document_path))
+      root = document.is_a?(Hash) && document.key?("root") ? document["root"] : document
+      catalog = catalog_path ? JSON.parse(File.read(catalog_path)) : {}
+      report = Kaleidl::Runtime::Engine.new(profile, labels: catalog)
+      report = report.label_report(build_element(root))
+
+      if format == "text"
+        report.result.labels_by_element_id.each do |id, label|
+          $stdout.puts [id, label.value, label.reference,
+                        report.result.anchors_by_element_id[id]].join("\t")
+        end
+        report.errors.each do |error|
+          $stdout.puts ["error", error.element, error.code, error.message].join("\t")
+        end
+      else
+        $stdout.puts JSON.pretty_generate(label_report_hash(report))
+      end
+      0
+    end
+
+    # The conformance shape of a {Runtime::LabelReport} (the testsuite's
+    # vectors/expected/label-report.json): labels and anchors keyed by
+    # element id in document order, errors in document/plan order.
+    def label_report_hash(report)
+      {
+        "labels" => report.result.labels_by_element_id.transform_values do |label|
+          { "assignment" => label.value, "reference" => label.reference }
+        end,
+        "anchors" => report.result.anchors_by_element_id,
+        "errors" => report.errors.map(&:to_hash),
+      }
     end
 
     # `kaleidl verify`: re-label the document tree and compare the labels
@@ -527,55 +597,77 @@ module Kaleidl
       }
     end
 
-    # `kaleidl profile`: the convention profile library subcommands.
+    # `kaleidl profile`: the profile catalogues (conventions and flavors).
     def profile(argv)
       subcommand, *rest = argv
       case subcommand
       when "list" then profile_list(rest)
-      when nil then raise Failure.new("usage: kaleidl profile list [--json]", 2)
+      when nil then raise Failure.new("usage: kaleidl profile list [--conventions|--flavors] [--json]", 2)
       else raise Failure.new("unknown profile command #{subcommand.inspect} (see `kaleidl help`)", 2)
       end
     end
 
-    # `kaleidl profile list`: the conventions catalogue in catalogue
-    # order — one `<id><TAB><title><TAB><description>` line each, or a
-    # JSON array of `{id, title, description}` entries with `--json`.
+    # `kaleidl profile list`: a catalogue in catalogue order — the
+    # convention profile library by default (or with `--conventions`),
+    # the Metanorma flavor profiles with `--flavors` — one
+    # `<id><TAB><title><TAB><description>` line each (whitespace runs in
+    # the flavor definitions collapsed to single spaces), or a JSON array
+    # of `{id, title, description}` entries with `--json`.
     def profile_list(argv)
-      usage = "usage: kaleidl profile list [--json]"
+      usage = "usage: kaleidl profile list [--conventions|--flavors] [--json]"
       json = false
+      conventions = false
+      flavors = false
       begin
         OptionParser.new do |opts|
           opts.banner = usage
+          opts.on("--conventions", "list the convention profile library (default)") { conventions = true }
+          opts.on("--flavors", "list the Metanorma flavor profiles") { flavors = true }
           opts.on("--json", "print a JSON array of {id, title, description}") { json = true }
         end.parse!(argv)
       rescue OptionParser::ParseError => e
         raise Failure.new("#{usage} (#{e.message})", 2)
       end
       raise Failure.new(usage, 2) unless argv.empty?
+      raise Failure.new("--conventions and --flavors are mutually exclusive", 2) if conventions && flavors
 
+      entries = flavors ? Kaleidl::Flavors.all : Kaleidl::Conventions.all
       if json
-        entries = Kaleidl::Conventions.all.map do |convention|
-          { "id" => convention.id, "title" => convention.title, "description" => convention.description }
+        records = entries.map do |entry|
+          { "id" => entry.id, "title" => entry.title, "description" => entry.description }
         end
-        $stdout.puts JSON.generate(entries)
+        $stdout.puts JSON.generate(records)
       else
-        Kaleidl::Conventions.all.each do |convention|
-          $stdout.puts "#{convention.id}\t#{convention.title}\t#{convention.description}"
+        entries.each do |entry|
+          $stdout.puts "#{entry.id}\t#{catalogue_field(entry.title)}\t#{catalogue_field(entry.description)}"
         end
       end
       0
     end
 
-    # `kaleidl init CONVENTION`: write the convention's profile source —
-    # the LML realization by default, or the YAML realization with
-    # `--format yaml` — to stdout, or to FILE with `--out`.
+    # One catalogue field rendered for a text listing: whitespace runs
+    # (the flavor definitions are multi-line) collapsed to single spaces,
+    # so every entry stays on one tab-separated line.
+    def catalogue_field(text)
+      text.split.join(" ")
+    end
+
+    # `kaleidl init CONVENTION` / `kaleidl init --flavor ID`: write the
+    # convention's or flavor's profile source — the LML realization by
+    # default, or the YAML realization with `--format yaml` — to stdout,
+    # or to FILE with `--out`.
     def init(argv)
-      usage = "usage: kaleidl init CONVENTION [--format lml|yaml] [--out FILE]"
+      usage = [
+        "usage: kaleidl init CONVENTION [--format lml|yaml] [--out FILE]",
+        "       kaleidl init --flavor ID [--format lml|yaml] [--out FILE]",
+      ].join("\n")
       format = "lml"
       out_path = nil
+      flavor_id = nil
       begin
         OptionParser.new do |opts|
           opts.banner = usage
+          opts.on("--flavor ID", "write the Metanorma flavor profile ID") { |v| flavor_id = v }
           opts.on("--format FORMAT", %w[lml yaml], "lml (default) or yaml") { |v| format = v }
           opts.on("--out FILE", "write to FILE instead of stdout") { |v| out_path = v }
         end.parse!(argv)
@@ -583,16 +675,30 @@ module Kaleidl
         raise Failure.new("#{usage} (#{e.message})", 2)
       end
       convention_id = argv.shift
-      raise Failure.new(usage, 2) if convention_id.nil? || !argv.empty?
 
-      convention = Kaleidl::Conventions.find(convention_id)
-      unless convention
-        raise Failure.new(
-          "unknown convention #{convention_id.inspect} (valid: #{Kaleidl::Conventions.ids.join(', ')})", 2
-        )
+      if flavor_id
+        raise Failure.new("init takes either a convention argument or --flavor, not both", 2) if convention_id
+        raise Failure.new(usage, 2) unless argv.empty?
+
+        flavor = Kaleidl::Flavors.find(flavor_id)
+        unless flavor
+          raise Failure.new(
+            "unknown flavor #{flavor_id.inspect} (valid: #{Kaleidl::Flavors.ids.join(', ')})", 2
+          )
+        end
+        source = format == "yaml" ? flavor.yaml : flavor.lml
+      else
+        raise Failure.new(usage, 2) if convention_id.nil? || !argv.empty?
+
+        convention = Kaleidl::Conventions.find(convention_id)
+        unless convention
+          raise Failure.new(
+            "unknown convention #{convention_id.inspect} (valid: #{Kaleidl::Conventions.ids.join(', ')})", 2
+          )
+        end
+        source = format == "yaml" ? convention.yaml : convention.lml
       end
 
-      source = format == "yaml" ? convention.yaml : convention.lml
       out_path ? File.write(out_path, source) : $stdout.print(source)
       0
     end

@@ -93,9 +93,11 @@ module Kaleidl
       end
 
       # The label manifest as pretty-printed JSON with a trailing newline
-      # (the core's `manifest_json`).
+      # (the core's `manifest_json`). An empty manifest is always "{}"
+      # followed by a newline: JSON.pretty_generate({}) is "{\n}" on
+      # Ruby 3.1–3.3 and "{}" on Ruby 4.x.
       def manifest_json
-        "#{JSON.pretty_generate(manifest)}\n"
+        manifest.empty? ? "{}\n" : "#{JSON.pretty_generate(manifest)}\n"
       end
 
       # Makes this result shareable read-only across Ractors and returns

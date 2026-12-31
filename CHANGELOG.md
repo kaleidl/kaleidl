@@ -48,12 +48,41 @@ line continues unbroken.
   `data/conventions.json` (`kaleidl-conventions/1`, seven conventions),
   and `Kaleidl::Conventions` (`SCHEMA`, `Convention`, `all`, `ids`,
   `find`) backs `kaleidl profile list` and `kaleidl init`.
+- Metanorma flavor profile library (kaleidl/kaleidl-testsuite#133,
+  kaleidl/kaleidl#130): `lib/kaleidl/flavors.json` embeds the
+  testsuite's `data/flavors.json` (`kaleidl-flavors/1`, 36 flavors), and
+  `Kaleidl::Flavors` (`SCHEMA`, `Flavor`, `all`, `ids`, `find`) exposes
+  them as frozen records. The CLI lists them with `kaleidl profile list
+  --flavors [--json]` (whitespace runs in multi-line descriptions
+  collapsed to single spaces in the text listing; raw descriptions in
+  JSON; `--conventions` selects the convention library explicitly and
+  the two flags are mutually exclusive) and initializes a profile with
+  `kaleidl init --flavor ID [--format lml|yaml] [--out FILE]` (an
+  unknown id exits 2 naming the valid ids; `init` takes either a
+  convention argument or `--flavor`, not both).
+- `kaleidl label-report` (kaleidl/kaleidl#131): the CLI form of the
+  error-tolerant labeling (`Runtime::Engine#label_report`) — prints the
+  conformance report `{labels, anchors, errors}` as pretty JSON with a
+  trailing newline matching the testsuite's
+  `vectors/expected/label-report.json`, or with `--format text` one
+  `<id><TAB><assignment><TAB><reference><TAB><anchor>` line per labeled
+  element then one `error<TAB><element><TAB><code><TAB><message>` line
+  per error. Takes `--catalog FILE` and `--compiled` like `label`, exits
+  0 even when errors are present, 2 on usage errors and 1 on load
+  failures.
 - `Profile#==` / `eql?` / `hash` compare the loader's instance data, so
   the LML, YAML and compiled realizations of the same profile compare
   equal; `Kaleidl.version` reports the gem/engine version; and
   `Kaleidl::YamlLoader.load_instances` builds a profile from an
   `{name, type, properties}` instance list (shared with the compiled
   cache).
+
+### Fixed
+
+- `Runtime::Result#manifest_json` renders an empty manifest as `{}`
+  followed by a newline on every Ruby version (Ruby 3.1–3.3's
+  `JSON.pretty_generate({})` is `"{\n}"`), matching the core's
+  `Result::manifest_json`.
 
 ## [0.1.31] - 2026-12-31
 
