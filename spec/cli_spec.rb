@@ -213,6 +213,197 @@ RSpec.describe Kaleidl::CLI do
     end
   end
 
+  describe "label-report" do
+    let(:report_profile_lml) do
+      <<~LML
+        instance ReportStyle < LabelStyle {
+          name = "Report"
+          labellers = [ClauseLabeller, CitationLabeller]
+          contexts = [DocumentContext]
+          templates = [ClauseTemplate, CitationTemplate]
+          sequences = [DecimalNumericSequence]
+        }
+
+        LabelContext "DocumentContext" { name = "document" }
+
+        LabelTemplate "ClauseTemplate" { pattern = "%n" }
+
+        LabelTemplate "CitationTemplate" { pattern = "see %target" }
+
+        Labeller "ClauseLabeller" {
+          id = "clause_labeller"
+          sequence = ref:(DecimalNumericSequence)
+          context = ref:(DocumentContext)
+          type = "clause"
+          template = ref:(ClauseTemplate)
+        }
+
+        Labeller "CitationLabeller" {
+          id = "citation_labeller"
+          context = ref:(DocumentContext)
+          type = "citation"
+          template = ref:(CitationTemplate)
+        }
+      LML
+    end
+
+    let(:report_profile) { file_with(report_profile_lml, ".lml") }
+
+    let(:report_document_hash) do
+      {
+        "root" => {
+          "type" => "document", "id" => "doc", "context" => "DocumentContext",
+          "children" => [
+            { "type" => "clause", "id" => "c1" },
+            { "type" => "citation", "id" => "r_good", "target" => "c1" },
+            { "type" => "citation", "id" => "r_no_target" },
+            { "type" => "citation", "id" => "r_dangling", "target" => "ghost" },
+          ],
+        },
+      }
+    end
+
+    let(:report_document) { file_with(report_document_hash, ".json") }
+
+    let(:expected_report) do
+      {
+        "labels" => {
+          "c1" => { "assignment" => "1", "reference" => "1" },
+          "r_good" => { "assignment" => "see 1", "reference" => "see 1" },
+        },
+        "anchors" => {},
+        "errors" => [
+          {
+            "element" => "r_no_target",
+            "code" => "KALEIDL_RESOLUTION_ERROR",
+            "message" => 'template "see %target" uses %target but the element has no target',
+          },
+          {
+            "element" => "r_dangling",
+            "code" => "KALEIDL_RESOLUTION_ERROR",
+            "message" => 'target reference names no labeled element: "ghost"',
+          },
+        ],
+      }
+    end
+
+    # The testsuite checkout that carries the label-report vector pair,
+    # or nil.
+    def testsuite_dir
+      candidates = [
+        ENV.fetch("KALEIDL_TESTSUITE", nil),
+        File.expand_path("../../../kaleidl-testsuite", __dir__),
+        File.expand_path("../../kaleidl-testsuite", __dir__),
+      ].compact
+      candidates.find do |dir|
+        File.exist?(File.join(dir, "vectors", "expected", "label-report.json"))
+      end
+    end
+
+    it "prints the report as pretty JSON with a trailing newline" do
+      status, output, = run_cli("label-report", report_profile, report_document)
+      expect(status).to eq(0)
+      expect(output).to eq("#{JSON.pretty_generate(expected_report)}\n")
+      expect(output).to end_with("\n")
+    end
+
+    it "accepts a bare document element as well as {root: element}" do
+      bare = file_with(report_document_hash["root"], ".json")
+      status, output, = run_cli("label-report", report_profile, bare)
+      expect(status).to eq(0)
+      expect(JSON.parse(output)).to eq(expected_report)
+    end
+
+    it "prints the same report from a compiled profile" do
+      status, compiled, = run_cli("compile", report_profile)
+      expect(status).to eq(0)
+      status, source_output, = run_cli("label-report", report_profile, report_document)
+      expect(status).to eq(0)
+      status, compiled_output, = run_cli(
+        "label-report", "--compiled", file_with(compiled, ".kaleidl.json"), report_document
+      )
+      expect(status).to eq(0)
+      expect(compiled_output).to eq(source_output)
+    end
+
+    it "applies a host label catalog (--catalog)" do
+      catalog = file_with({ "clause" => "Article" }, ".json")
+      status, output, = run_cli("label-report", profile_lml, document, "--catalog", catalog)
+      expect(status).to eq(0)
+      report = JSON.parse(output)
+      expect(report["labels"]["c1"]).to eq(
+        "assignment" => "Article 1", "reference" => "Article 1",
+      )
+      expect(report["labels"]["n2"]).to eq(
+        "assignment" => "NOTE 1", "reference" => "Article 2, NOTE 1",
+      )
+      expect(report["errors"]).to eq([])
+    end
+
+    it "prints one line per labeled element then one line per error with --format text" do
+      status, output, = run_cli(
+        "label-report", report_profile, report_document, "--format", "text"
+      )
+      expect(status).to eq(0)
+      rows = output.lines.map { |line| line.chomp.split("\t", -1) }
+      expect(rows[0]).to eq(["c1", "1", "1", ""])
+      expect(rows[1]).to eq(["r_good", "see 1", "see 1", ""])
+      no_target = ["error", "r_no_target", "KALEIDL_RESOLUTION_ERROR",
+                   'template "see %target" uses %target but the element has no target']
+      dangling = ["error", "r_dangling", "KALEIDL_RESOLUTION_ERROR",
+                  'target reference names no labeled element: "ghost"']
+      expect(rows[2]).to eq(no_target)
+      expect(rows[3]).to eq(dangling)
+      expect(rows.size).to eq(4)
+    end
+
+    it "reproduces the testsuite label-report vector exactly" do
+      suite = testsuite_dir
+      skip "testsuite checkout not present (set KALEIDL_TESTSUITE)" unless suite
+
+      profile = File.join(suite, "vectors", "profiles", "anchors_label_style.lml")
+      doc = File.join(suite, "vectors", "documents", "label-report-tree.json")
+      expected_text = File.read(File.join(suite, "vectors", "expected", "label-report.json"))
+
+      status, output, = run_cli("label-report", profile, doc)
+      expect(status).to eq(0)
+      expect(JSON.parse(output)).to eq(JSON.parse(expected_text))
+      expect(output).to eq(expected_text)
+
+      status, text, = run_cli("label-report", profile, doc, "--format", "text")
+      expect(status).to eq(0)
+      lines = text.lines.map { |line| line.chomp.split("\t", -1) }
+      expect(lines.size).to eq(6)
+      expect(lines.first(4).map(&:first)).to eq(%w[c1 n1 r_good c2])
+      expect(lines.last(2).map(&:first)).to eq(%w[error error])
+      expect(lines.last(2).map { |row| row[1] }).to eq(%w[r_no_target r_dangling])
+    end
+
+    it "is a usage error without PROFILE DOCUMENT or with an invalid format" do
+      status, _, err = run_cli("label-report", report_profile)
+      expect(status).to eq(2)
+      expect(err).to include("usage: kaleidl label-report")
+
+      status, _, err = run_cli("label-report", report_profile, report_document, "--format", "xml")
+      expect(status).to eq(2)
+      expect(err).to include("usage: kaleidl label-report")
+    end
+
+    it "exits 1 on a missing profile or document or an unreadable profile" do
+      status, _, err = run_cli("label-report", "/nonexistent/profile.lml", report_document)
+      expect(status).to eq(1)
+      expect(err).to include("kaleidl: ")
+
+      status, _, err = run_cli("label-report", report_profile, "/nonexistent/document.json")
+      expect(status).to eq(1)
+      expect(err).to include("kaleidl: ")
+
+      status, _, err = run_cli("label-report", file_with("not a profile", ".lml"), report_document)
+      expect(status).to eq(1)
+      expect(err).to include("kaleidl: ")
+    end
+  end
+
   describe "verify" do
     it "passes when every carried label is what the profile produces" do
       status, output, = run_cli("verify", profile_lml, document, "--labels", file_with(expected, ".json"))

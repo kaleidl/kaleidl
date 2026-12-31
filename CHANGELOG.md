@@ -60,6 +60,16 @@ line continues unbroken.
   `kaleidl init --flavor ID [--format lml|yaml] [--out FILE]` (an
   unknown id exits 2 naming the valid ids; `init` takes either a
   convention argument or `--flavor`, not both).
+- `kaleidl label-report` (kaleidl/kaleidl#131): the CLI form of the
+  error-tolerant labeling (`Runtime::Engine#label_report`) — prints the
+  conformance report `{labels, anchors, errors}` as pretty JSON with a
+  trailing newline matching the testsuite's
+  `vectors/expected/label-report.json`, or with `--format text` one
+  `<id><TAB><assignment><TAB><reference><TAB><anchor>` line per labeled
+  element then one `error<TAB><element><TAB><code><TAB><message>` line
+  per error. Takes `--catalog FILE` and `--compiled` like `label`, exits
+  0 even when errors are present, 2 on usage errors and 1 on load
+  failures.
 - `Profile#==` / `eql?` / `hash` compare the loader's instance data, so
   the LML, YAML and compiled realizations of the same profile compare
   equal; `Kaleidl.version` reports the gem/engine version; and

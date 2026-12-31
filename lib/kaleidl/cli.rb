@@ -7,8 +7,8 @@ module Kaleidl
   # The `kaleidl` command line: label a document tree, verify the labels
   # a document carries, compile profiles to the cache form, print a
   # profile's canonical LML, validate profiles, lint profiles and
-  # documents, diff two profiles, list and initialize convention and
-  # flavor profiles, print the versions.
+  # documents, diff two profiles, report error-tolerant labeling, list
+  # and initialize convention and flavor profiles, print the versions.
   module CLI
     USAGE = <<~USAGE
       usage: kaleidl <command> [options] [args]
@@ -20,6 +20,16 @@ module Kaleidl
             each label's provenance: hierarchical path, sequence_value,
             position, labeller_id and anchor; --compiled reads a compiled
             profile
+        label-report [--catalog FILE] [--compiled] [--format json|text] PROFILE DOCUMENT
+            error-tolerant labeling: every element that renders keeps its
+            label, every element that fails is omitted and recorded under
+            "errors"; prints the report {labels, anchors, errors} as pretty
+            JSON with --format json (default, the testsuite label-report
+            vectors' shape), or with --format text one
+            <id><TAB><assignment><TAB><reference><TAB><anchor> line per
+            labeled element (anchor empty when absent) followed by one
+            error<TAB><element><TAB><code><TAB><message> line per error;
+            exits 0 even when errors is non-empty
         verify [--labels FILE] [--catalog FILE] [--format text|json] [--compiled] PROFILE DOCUMENT
             re-label the document and check the labels the document
             carries — each element's "label" (or "kaleidl-assignment" /
@@ -93,6 +103,7 @@ module Kaleidl
       command, *rest = argv
       case command
       when "label" then label(rest)
+      when "label-report" then label_report(rest)
       when "verify" then verify(rest)
       when "compile" then compile(rest)
       when "to-lml" then to_lml(rest)
@@ -161,6 +172,63 @@ module Kaleidl
         $stdout.puts JSON.generate(out)
       end
       0
+    end
+
+    # `kaleidl label-report`: error-tolerant labeling — the conformance
+    # report {labels, anchors, errors} of `Runtime::Engine#label_report`,
+    # as pretty JSON (default, the testsuite vectors' shape) or one line
+    # per labeled element then one line per error with `--format text`.
+    # Exits 0 even when errors is non-empty: the report is the result.
+    def label_report(argv)
+      usage = "usage: kaleidl label-report [--catalog FILE] [--compiled] [--format json|text] PROFILE DOCUMENT"
+      catalog_path = nil
+      format = "json"
+      compiled = false
+      begin
+        OptionParser.new do |opts|
+          opts.banner = usage
+          opts.on("--catalog FILE", "host label catalog: JSON message id -> Fluent pattern") { |v| catalog_path = v }
+          opts.on("--format FORMAT", %w[json text], "json (default) or text") { |v| format = v }
+          opts.on("--compiled", "PROFILE is a compiled profile (kaleidl compile), not LML or YAML") { compiled = true }
+        end.parse!(argv)
+      rescue OptionParser::ParseError => e
+        raise Failure.new("#{usage} (#{e.message})", 2)
+      end
+      profile_path, document_path = argv
+      raise Failure.new(usage, 2) unless profile_path && document_path && argv.length == 2
+
+      profile = load_profile_arg(profile_path, compiled: compiled)
+      document = JSON.parse(File.read(document_path))
+      root = document.is_a?(Hash) && document.key?("root") ? document["root"] : document
+      catalog = catalog_path ? JSON.parse(File.read(catalog_path)) : {}
+      report = Kaleidl::Runtime::Engine.new(profile, labels: catalog)
+      report = report.label_report(build_element(root))
+
+      if format == "text"
+        report.result.labels_by_element_id.each do |id, label|
+          $stdout.puts [id, label.value, label.reference,
+                        report.result.anchors_by_element_id[id]].join("\t")
+        end
+        report.errors.each do |error|
+          $stdout.puts ["error", error.element, error.code, error.message].join("\t")
+        end
+      else
+        $stdout.puts JSON.pretty_generate(label_report_hash(report))
+      end
+      0
+    end
+
+    # The conformance shape of a {Runtime::LabelReport} (the testsuite's
+    # vectors/expected/label-report.json): labels and anchors keyed by
+    # element id in document order, errors in document/plan order.
+    def label_report_hash(report)
+      {
+        "labels" => report.result.labels_by_element_id.transform_values do |label|
+          { "assignment" => label.value, "reference" => label.reference }
+        end,
+        "anchors" => report.result.anchors_by_element_id,
+        "errors" => report.errors.map(&:to_hash),
+      }
     end
 
     # `kaleidl verify`: re-label the document tree and compare the labels

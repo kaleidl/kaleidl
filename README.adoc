@@ -83,6 +83,7 @@ The gem ships the `kaleidl` executable (`exe/kaleidl`, backed by
 
     kaleidl label PROFILE DOCUMENT                       # {id: {assignment, reference}}
     kaleidl label --format manifest PROFILE DOCUMENT     # full provenance per id
+    kaleidl label-report PROFILE DOCUMENT                # error-tolerant {labels, anchors, errors}
     kaleidl verify PROFILE DOCUMENT [--labels FILE]      # drift check
     kaleidl compile PROFILE out.kaleidl.json             # compiled-profile cache
     kaleidl label --compiled out.kaleidl.json DOCUMENT   # label from the cache
@@ -101,7 +102,15 @@ The gem ships the `kaleidl` executable (`exe/kaleidl`, backed by
 for the compiled form) and a document JSON in the testsuite vectors'
 shape (a `root` element, or the bare element, carrying `id`, `type`,
 `context`, `definition`, `number`, `target` and `children`); `--catalog`
-applies a host label catalog. `verify` compares the labels the document
+applies a host label catalog. `label-report` runs the error-tolerant
+labeling of `Runtime::Engine#label_report` and prints the conformance
+report `{labels, anchors, errors}` — pretty JSON with a trailing newline
+by default (the shape of the testsuite's
+`vectors/expected/label-report.json`), or with `--format text` one
+`<id><TAB><assignment><TAB><reference><TAB><anchor>` line per labeled
+element (anchor empty when absent) followed by one
+`error<TAB><element><TAB><code><TAB><message>` line per error; it exits
+0 even when `errors` is non-empty. `verify` compares the labels the document
 carries (inline `label` / `kaleidl-assignment` / `kaleidl-reference`
 fields, or a `{id: label}` map from `--labels`) against the profile and
 exits 1 on drift. `lint` and `lint-document` print findings as text, as
@@ -563,7 +572,10 @@ mapping, that element is omitted from the result, and rendering continues
 for every other element with its planned label. An element whose template
 depends on a failed element's target fails the same way. Errors are in
 document/plan order; with no errors the result is identical to `label()`.
-The strict `label()` is unchanged.
+The strict `label()` is unchanged. The CLI exposes it as `kaleidl
+label-report PROFILE DOCUMENT` (pretty JSON matching the testsuite's
+`vectors/expected/label-report.json`, or `--format text`; `--compiled`
+and `--catalog` as for `label`), exiting 0 even when errors are present.
 
 == Label manifest (kaleidl/kaleidl-rs#85)
 
