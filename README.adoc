@@ -411,6 +411,30 @@ MN 112 "Label catalog messages" specifies the mechanism, and the
 profile error law above covers a catalog that references a message
 neither source defines.
 
+== Anchors (kaleidl/kaleidl-rs#136)
+
+A `Labeller` may declare an optional `anchor` property — a single inline
+template pattern string (e.g. `anchor = "clause-%h"`), not a reference
+to a `LabelTemplate`. It is hydrated through the model's lutaml-model
+mapping and carried by both realizations, the loaders and `to_lml`.
+
+When an element is labeled and its labeller declares `anchor`, the
+pattern renders after the local label with the local template's
+bindings — `%n`, `%pn`, `%h`, `%parent`, `%self` (the rendered local
+assignment label), `%target…` and `{key}` term tokens. The rendered
+string is the anchor verbatim; a pattern that renders empty assigns no
+anchor (not an error).
+
+Anchors are unique per document, assigned in document order (plan
+order): the first occurrence keeps the base form, and a collision takes
+the first unused `base-2`, `base-3`, …. `Result#anchors_by_element_id`
+returns the anchors keyed by element id (elements without a non-empty id
+or without an anchor are omitted; a repeated id keeps its first position
+and takes the last anchor). `Label#anchor` carries the assigned anchor
+(nil when absent), and the lutaml-model hash/JSON mappings include
+`anchor` — null when absent. Every `label` run computes its anchors
+afresh, so the result matches a fresh labeling of the tree.
+
 == Diagnostics and channels (Precono)
 
 Failures are also exposed as [Precono](https://www.precono.org/)
@@ -424,10 +448,11 @@ diagnostics (kaleidl/kaleidl#114): a rescued `Kaleidl::Error` carries its
 
 `Kaleidl.precono_profile` is the library's Precono profile fragment
 (Precono schema 0.3.0: source `kaleidl`, its code dictionary, the
-`kaleidl.instance` and `kaleidl.path` extension classifications and the
-declared channel `kaleidl.profile`); `Kaleidl.precono_channels` lists the
-declared channels, and `Precono.validate_profile(Kaleidl.precono_profile)`
-returns no violations.
+`kaleidl.instance`, `kaleidl.element` and `kaleidl.path` extension
+classifications and the declared channel `kaleidl.profile`);
+`Kaleidl.precono_channels` lists the declared channels, and
+`Precono.validate_profile(Kaleidl.precono_profile)` returns no
+violations.
 
 Profile-load telemetry goes through the declared `kaleidl.profile`
 channel: a host installs a handler per Ractor
@@ -457,6 +482,52 @@ mapped to its `KALEIDL_*` profile code and its instance carried as the
 a `Precono` `fix`: a safe deletion whose edit is anchored at an abstract
 `Location` naming the instance by `symbol`. The diagnostics project to
 SARIF 2.1.0 through `Precono.to_sarif(Kaleidl.lint_diagnostics(profile))`.
+
+== Document lint (kaleidl/kaleidl-rs#136)
+
+`Kaleidl.lint_document(tree)` reviews a content tree alone — no profile
+needed — returning `Kaleidl::DocumentFinding` values in depth-first
+pre-order, per element in the fixed rule order:
+
+1. `missing_element_id` (warning): the element has no id (nil or empty).
+2. `duplicate_element_id` (error): the id appeared on an earlier element
+   in pre-order (the first occurrence reports nothing).
+3. `self_target` (error): the element's target is its own id.
+4. `dangling_target` (error): the element's target names no element id
+   anywhere in the tree.
+
+Each finding carries `code`, `severity`, `element` (the element id, or
+nil) and `message`, with `to_hash` and `to_json` forms (the JSON form
+emits `element: null` when absent).
+
+`Kaleidl.document_lint_diagnostics(findings)` maps the findings to
+`Precono::Diagnostic` values — the finding code mapped to
+`KALEIDL_MISSING_ELEMENT_ID`, `KALEIDL_DUPLICATE_ELEMENT_ID`,
+`KALEIDL_SELF_TARGET` or `KALEIDL_DANGLING_TARGET`, the finding's
+severity and message, `internal` classification, and the element id as
+the `kaleidl.element` metadata when present. They project to SARIF 2.1.0
+through `Precono.to_sarif`.
+
+== Error-tolerant labeling (kaleidl/kaleidl-rs#136)
+
+`Kaleidl::Runtime::Engine#label_report(tree)` runs the same plan as
+`label` but renders each element independently, returning a
+`Kaleidl::Runtime::LabelReport` with `result` (a `Result`) and `errors`
+(an Array of `Kaleidl::Runtime::LabelError`, each with `element`, `code`,
+`message` and a `diagnostic` Precono record).
+
+A planning failure (e.g. a sequence exhausted in the walk) returns an
+empty `Result` and the single error with `element` nil. Otherwise an
+error while rendering or resolving one element — a `%target` placeholder
+on an element with no target, a target id that names no labeled element,
+`%target_h` on a target without a hierarchical label, a cyclic target
+reference, an anchor that cannot render — is recorded with the element id
+(nil when the element has no id) and the `KALEIDL_*` code from the error
+mapping, that element is omitted from the result, and rendering continues
+for every other element with its planned label. An element whose template
+depends on a failed element's target fails the same way. Errors are in
+document/plan order; with no errors the result is identical to `label()`.
+The strict `label()` is unchanged.
 
 == Spec ambiguities and deviations
 
