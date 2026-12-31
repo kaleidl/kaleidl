@@ -92,6 +92,18 @@ module Kaleidl
         @result.manifest_json
       end
 
+      # The JSON-LD label manifest of the last {#label} (or {#relabel})
+      # run ({Result#manifest_jsonld}).
+      def manifest_jsonld
+        @result.manifest_jsonld
+      end
+
+      # The JSON-LD label manifest as pretty-printed JSON with a trailing
+      # newline ({Result#manifest_jsonld_json}).
+      def manifest_jsonld_json
+        @result.manifest_jsonld_json
+      end
+
       # Element id → Label for the last {#label} (or {#relabel}) run
       # ({Result#labels_by_element_id}).
       def labels_by_element_id
