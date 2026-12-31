@@ -91,8 +91,9 @@ The gem ships the `kaleidl` executable (`exe/kaleidl`, backed by
     kaleidl lint [--format text|json|sarif] PROFILE...   # profile findings
     kaleidl diff OLD_PROFILE NEW_PROFILE DOCUMENT        # label/anchor diff
     kaleidl lint-document [--format text|json|sarif] DOCUMENT
-    kaleidl profile list [--json]                        # convention catalogue
+    kaleidl profile list [--conventions|--flavors] [--json]
     kaleidl init CONVENTION [--format lml|yaml] [--out FILE]
+    kaleidl init --flavor ID [--format lml|yaml] [--out FILE]
     kaleidl version                                      # gem and engine version
     kaleidl help
 
@@ -105,7 +106,9 @@ carries (inline `label` / `kaleidl-assignment` / `kaleidl-reference`
 fields, or a `{id: label}` map from `--labels`) against the profile and
 exits 1 on drift. `lint` and `lint-document` print findings as text, as
 JSON, or as SARIF 2.1.0 (`--format sarif`, or `--sarif` for `lint`).
-`profile list` and `init` read the convention profile library below.
+`profile list` reads the convention profile library by default, or the
+Metanorma flavor profiles with `--flavors`; `init` starts a profile
+from a convention (`init CONVENTION`) or a flavor (`init --flavor ID`).
 `version` prints `kaleidl <gem> (engine <version>)` (`Kaleidl.version`
 is the pure-Ruby engine's own version).
 
@@ -621,6 +624,26 @@ realization). `Kaleidl::Conventions` exposes them as frozen records:
 `Kaleidl.load_yaml`. The CLI lists them with `kaleidl profile list
 [--json]` and starts a profile from one with `kaleidl init CONVENTION
 [--format lml|yaml] [--out FILE]`.
+
+== Metanorma flavor profile library (kaleidl/kaleidl-testsuite#133)
+
+`lib/kaleidl/flavors.json` embeds the testsuite's `data/flavors.json`
+(`kaleidl-flavors/1`): the 36 real label-style profiles the Metanorma
+flavors ship — BIPM, BSH, BSI, CGS/CC, CIE, CSA, DSA, ELF, Enosema, EVS,
+GB, generic, IALA (plus guideline and standard), ICC, IEC, IEEE, IETF,
+IHO, ISO, ITU, JCGM, JIS, M3AAWG, MBXIF, NIST, OGC, OIML (plus OIML-CS),
+PDF/A, Plateau, Ribose, SWF, UN and WMO — each with its `id`, `title`,
+`description` and both realizations (`lml` the source of truth, `yaml`
+its realization). `Kaleidl::Flavors` exposes them as frozen records:
+`all` (catalogue order), `ids`, `find(id)` and the `SCHEMA` tag, with
+`Flavor#lml` / `#yaml` loadable through `Kaleidl.load_lml` /
+`Kaleidl.load_yaml`. The CLI lists them with `kaleidl profile list
+--flavors [--json]` (multi-line descriptions collapsed to single spaces
+in the text listing; raw descriptions in JSON) and starts a profile from
+one with `kaleidl init --flavor ID [--format lml|yaml] [--out FILE]`.
+`--conventions` selects the convention library explicitly; `profile
+list` stays the conventions by default, and `--conventions`/`--flavors`
+are mutually exclusive.
 
 == Spec ambiguities and deviations
 

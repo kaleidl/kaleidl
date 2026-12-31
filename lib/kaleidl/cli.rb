@@ -7,8 +7,8 @@ module Kaleidl
   # The `kaleidl` command line: label a document tree, verify the labels
   # a document carries, compile profiles to the cache form, print a
   # profile's canonical LML, validate profiles, lint profiles and
-  # documents, diff two profiles, list and initialize convention
-  # profiles, print the versions.
+  # documents, diff two profiles, list and initialize convention and
+  # flavor profiles, print the versions.
   module CLI
     USAGE = <<~USAGE
       usage: kaleidl <command> [options] [args]
@@ -55,16 +55,18 @@ module Kaleidl
             per line (code, severity, element, message) with --format
             text, an array of findings with --format json, or SARIF 2.1.0
             JSON with --format sarif (Precono.to_sarif)
-        profile list [--json]
-            list the convention profile library: one
-            <id><TAB><title><TAB><description> line per convention in
-            catalogue order, or a JSON array of {id, title, description}
-            entries with --json
+        profile list [--conventions|--flavors] [--json]
+            list a profile catalogue: the convention profile library by
+            default (--conventions), or the Metanorma flavor profiles
+            (--flavors); one <id><TAB><title><TAB><description> line per
+            profile in catalogue order, or a JSON array of {id, title,
+            description} entries with --json
         init CONVENTION [--format lml|yaml] [--out FILE]
-            write a convention's profile source to stdout (or to FILE
-            with --out): the LML source by default, or its YAML
-            realization with --format yaml; an unknown CONVENTION exits
-            2 naming the valid ids
+        init --flavor ID [--format lml|yaml] [--out FILE]
+            write a convention or flavor profile's source to stdout (or
+            to FILE with --out): the LML source by default, or its YAML
+            realization with --format yaml; an unknown CONVENTION or
+            flavor exits 2 naming the valid ids
         version
             the gem version and the engine (core) version
 
@@ -527,55 +529,77 @@ module Kaleidl
       }
     end
 
-    # `kaleidl profile`: the convention profile library subcommands.
+    # `kaleidl profile`: the profile catalogues (conventions and flavors).
     def profile(argv)
       subcommand, *rest = argv
       case subcommand
       when "list" then profile_list(rest)
-      when nil then raise Failure.new("usage: kaleidl profile list [--json]", 2)
+      when nil then raise Failure.new("usage: kaleidl profile list [--conventions|--flavors] [--json]", 2)
       else raise Failure.new("unknown profile command #{subcommand.inspect} (see `kaleidl help`)", 2)
       end
     end
 
-    # `kaleidl profile list`: the conventions catalogue in catalogue
-    # order — one `<id><TAB><title><TAB><description>` line each, or a
-    # JSON array of `{id, title, description}` entries with `--json`.
+    # `kaleidl profile list`: a catalogue in catalogue order — the
+    # convention profile library by default (or with `--conventions`),
+    # the Metanorma flavor profiles with `--flavors` — one
+    # `<id><TAB><title><TAB><description>` line each (whitespace runs in
+    # the flavor definitions collapsed to single spaces), or a JSON array
+    # of `{id, title, description}` entries with `--json`.
     def profile_list(argv)
-      usage = "usage: kaleidl profile list [--json]"
+      usage = "usage: kaleidl profile list [--conventions|--flavors] [--json]"
       json = false
+      conventions = false
+      flavors = false
       begin
         OptionParser.new do |opts|
           opts.banner = usage
+          opts.on("--conventions", "list the convention profile library (default)") { conventions = true }
+          opts.on("--flavors", "list the Metanorma flavor profiles") { flavors = true }
           opts.on("--json", "print a JSON array of {id, title, description}") { json = true }
         end.parse!(argv)
       rescue OptionParser::ParseError => e
         raise Failure.new("#{usage} (#{e.message})", 2)
       end
       raise Failure.new(usage, 2) unless argv.empty?
+      raise Failure.new("--conventions and --flavors are mutually exclusive", 2) if conventions && flavors
 
+      entries = flavors ? Kaleidl::Flavors.all : Kaleidl::Conventions.all
       if json
-        entries = Kaleidl::Conventions.all.map do |convention|
-          { "id" => convention.id, "title" => convention.title, "description" => convention.description }
+        records = entries.map do |entry|
+          { "id" => entry.id, "title" => entry.title, "description" => entry.description }
         end
-        $stdout.puts JSON.generate(entries)
+        $stdout.puts JSON.generate(records)
       else
-        Kaleidl::Conventions.all.each do |convention|
-          $stdout.puts "#{convention.id}\t#{convention.title}\t#{convention.description}"
+        entries.each do |entry|
+          $stdout.puts "#{entry.id}\t#{catalogue_field(entry.title)}\t#{catalogue_field(entry.description)}"
         end
       end
       0
     end
 
-    # `kaleidl init CONVENTION`: write the convention's profile source —
-    # the LML realization by default, or the YAML realization with
-    # `--format yaml` — to stdout, or to FILE with `--out`.
+    # One catalogue field rendered for a text listing: whitespace runs
+    # (the flavor definitions are multi-line) collapsed to single spaces,
+    # so every entry stays on one tab-separated line.
+    def catalogue_field(text)
+      text.split.join(" ")
+    end
+
+    # `kaleidl init CONVENTION` / `kaleidl init --flavor ID`: write the
+    # convention's or flavor's profile source — the LML realization by
+    # default, or the YAML realization with `--format yaml` — to stdout,
+    # or to FILE with `--out`.
     def init(argv)
-      usage = "usage: kaleidl init CONVENTION [--format lml|yaml] [--out FILE]"
+      usage = [
+        "usage: kaleidl init CONVENTION [--format lml|yaml] [--out FILE]",
+        "       kaleidl init --flavor ID [--format lml|yaml] [--out FILE]",
+      ].join("\n")
       format = "lml"
       out_path = nil
+      flavor_id = nil
       begin
         OptionParser.new do |opts|
           opts.banner = usage
+          opts.on("--flavor ID", "write the Metanorma flavor profile ID") { |v| flavor_id = v }
           opts.on("--format FORMAT", %w[lml yaml], "lml (default) or yaml") { |v| format = v }
           opts.on("--out FILE", "write to FILE instead of stdout") { |v| out_path = v }
         end.parse!(argv)
@@ -583,16 +607,30 @@ module Kaleidl
         raise Failure.new("#{usage} (#{e.message})", 2)
       end
       convention_id = argv.shift
-      raise Failure.new(usage, 2) if convention_id.nil? || !argv.empty?
 
-      convention = Kaleidl::Conventions.find(convention_id)
-      unless convention
-        raise Failure.new(
-          "unknown convention #{convention_id.inspect} (valid: #{Kaleidl::Conventions.ids.join(', ')})", 2
-        )
+      if flavor_id
+        raise Failure.new("init takes either a convention argument or --flavor, not both", 2) if convention_id
+        raise Failure.new(usage, 2) unless argv.empty?
+
+        flavor = Kaleidl::Flavors.find(flavor_id)
+        unless flavor
+          raise Failure.new(
+            "unknown flavor #{flavor_id.inspect} (valid: #{Kaleidl::Flavors.ids.join(', ')})", 2
+          )
+        end
+        source = format == "yaml" ? flavor.yaml : flavor.lml
+      else
+        raise Failure.new(usage, 2) if convention_id.nil? || !argv.empty?
+
+        convention = Kaleidl::Conventions.find(convention_id)
+        unless convention
+          raise Failure.new(
+            "unknown convention #{convention_id.inspect} (valid: #{Kaleidl::Conventions.ids.join(', ')})", 2
+          )
+        end
+        source = format == "yaml" ? convention.yaml : convention.lml
       end
 
-      source = format == "yaml" ? convention.yaml : convention.lml
       out_path ? File.write(out_path, source) : $stdout.print(source)
       0
     end

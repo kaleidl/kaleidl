@@ -887,6 +887,11 @@ RSpec.describe Kaleidl::CLI do
 
   describe "profile list" do
     let(:conventions) { Kaleidl::Conventions.all }
+    let(:flavors) { Kaleidl::Flavors.all }
+
+    def normalised(text)
+      text.split.join(" ")
+    end
 
     it "prints one id, title and description line per convention in catalogue order" do
       status, output, = run_cli("profile", "list")
@@ -905,6 +910,46 @@ RSpec.describe Kaleidl::CLI do
       end)
     end
 
+    it "prints the 36 Metanorma flavors with --flavors, one line each, whitespace collapsed" do
+      status, output, = run_cli("profile", "list", "--flavors")
+      expect(status).to eq(0)
+      rows = output.lines.map { |line| line.chomp.split("\t", 3) }
+      expect(rows.size).to eq(36)
+      expect(rows.map(&:first)).to eq(flavors.map(&:id))
+      expect(rows).to eq(flavors.map do |flavor|
+        [flavor.id, normalised(flavor.title), normalised(flavor.description)]
+      end)
+      expect(rows.map(&:size).uniq).to eq([3])
+    end
+
+    it "prints the flavors as a JSON array of {id, title, description} with --flavors --json" do
+      status, output, = run_cli("profile", "list", "--flavors", "--json")
+      expect(status).to eq(0)
+      entries = JSON.parse(output)
+      expect(entries).to eq(flavors.map do |flavor|
+        { "id" => flavor.id, "title" => flavor.title, "description" => flavor.description }
+      end)
+      expect(entries.map(&:keys)).to all(eq(%w[id title description]))
+    end
+
+    it "keeps the conventions unchanged with --conventions and makes the catalogues exclusive" do
+      status, default_output, = run_cli("profile", "list")
+      expect(status).to eq(0)
+      status, conventions_output, = run_cli("profile", "list", "--conventions")
+      expect(status).to eq(0)
+      expect(conventions_output).to eq(default_output)
+
+      status, _, err = run_cli("profile", "list", "--conventions", "--flavors")
+      expect(status).to eq(2)
+      expect(err).to include("--conventions and --flavors are mutually exclusive")
+    end
+
+    it "exits 2 on a positional argument after --flavors" do
+      status, _, err = run_cli("profile", "list", "--flavors", "bipm")
+      expect(status).to eq(2)
+      expect(err).to include("usage: kaleidl profile list")
+    end
+
     it "exits 2 without a profile subcommand or on an unknown one" do
       status, _, err = run_cli("profile")
       expect(status).to eq(2)
@@ -918,6 +963,7 @@ RSpec.describe Kaleidl::CLI do
 
   describe "init" do
     let(:conventions) { Kaleidl::Conventions.all.to_h { |c| [c.id, c] } }
+    let(:flavors) { Kaleidl::Flavors.all.to_h { |f| [f.id, f] } }
 
     it "prints a convention's LML source by default" do
       status, output, = run_cli("init", "ietf-rfc")
@@ -955,6 +1001,56 @@ RSpec.describe Kaleidl::CLI do
       end
     end
 
+    it "prints a flavor's LML source by default with --flavor" do
+      status, output, = run_cli("init", "--flavor", "iso")
+      expect(status).to eq(0)
+      expect(output).to eq(flavors["iso"].lml)
+      profile = Kaleidl.load_lml(output)
+      expect(profile.instances).not_to be_empty
+      expect(profile.style).not_to be_nil
+    end
+
+    it "prints a flavor's YAML realization with --flavor --format yaml" do
+      status, output, = run_cli("init", "--flavor", "gb", "--format", "yaml")
+      expect(status).to eq(0)
+      expect(output).to eq(flavors["gb"].yaml)
+      profile = Kaleidl.load_yaml(output)
+      expect(profile.instances).not_to be_empty
+      expect(profile.style).not_to be_nil
+    end
+
+    it "writes a flavor's source to FILE with --flavor --out in both formats, leaving stdout empty" do
+      Dir.mktmpdir do |dir|
+        lml_path = File.join(dir, "iso.lml")
+        status, output, = run_cli("init", "--flavor", "iso", "--out", lml_path)
+        expect(status).to eq(0)
+        expect(output).to be_empty
+        expect(File.read(lml_path)).to eq(flavors["iso"].lml)
+        expect(Kaleidl.load_profile(lml_path).style).not_to be_nil
+
+        yaml_path = File.join(dir, "iso.yaml")
+        status, output, = run_cli("init", "--flavor", "iso", "--format", "yaml", "--out", yaml_path)
+        expect(status).to eq(0)
+        expect(output).to be_empty
+        expect(File.read(yaml_path)).to eq(flavors["iso"].yaml)
+        expect(Kaleidl.load_profile(yaml_path).style).not_to be_nil
+      end
+    end
+
+    it "accepts the hyphenated flavor ids (iala-guideline, oiml-cs)" do
+      %w[iala-guideline oiml-cs].each do |id|
+        status, lml, = run_cli("init", "--flavor", id)
+        expect(status).to eq(0)
+        expect(lml).to eq(flavors[id].lml)
+        expect(Kaleidl.load_lml(lml).style).not_to be_nil
+
+        status, yaml, = run_cli("init", "--flavor", id, "--format", "yaml")
+        expect(status).to eq(0)
+        expect(yaml).to eq(flavors[id].yaml)
+        expect(Kaleidl.load_yaml(yaml).style).not_to be_nil
+      end
+    end
+
     it "exits 2 naming the valid ids for an unknown convention" do
       status, _, err = run_cli("init", "nonexistent")
       expect(status).to eq(2)
@@ -962,14 +1058,37 @@ RSpec.describe Kaleidl::CLI do
       expect(err).to include("valid: ietf-rfc, ieee-sa, legal, patents, academic, book, markdown-docs")
     end
 
-    it "is a usage error without a convention" do
+    it "exits 2 naming the valid ids for an unknown flavor" do
+      status, _, err = run_cli("init", "--flavor", "nonexistent")
+      expect(status).to eq(2)
+      expect(err).to include('unknown flavor "nonexistent"')
+      expect(err).to include("valid: #{Kaleidl::Flavors.ids.join(', ')}")
+    end
+
+    it "refuses a convention argument together with --flavor" do
+      status, _, err = run_cli("init", "ietf-rfc", "--flavor", "bipm")
+      expect(status).to eq(2)
+      expect(err).to include("init takes either a convention argument or --flavor, not both")
+    end
+
+    it "is a usage error without a convention or a flavor" do
       status, _, err = run_cli("init")
+      expect(status).to eq(2)
+      expect(err).to include("usage: kaleidl init CONVENTION")
+    end
+
+    it "is a usage error for a missing --flavor value" do
+      status, _, err = run_cli("init", "--flavor")
       expect(status).to eq(2)
       expect(err).to include("usage: kaleidl init CONVENTION")
     end
 
     it "is a usage error for an invalid format" do
       status, _, err = run_cli("init", "legal", "--format", "json")
+      expect(status).to eq(2)
+      expect(err).to include("usage: kaleidl init CONVENTION")
+
+      status, _, err = run_cli("init", "--flavor", "bipm", "--format", "json")
       expect(status).to eq(2)
       expect(err).to include("usage: kaleidl init CONVENTION")
     end
@@ -1002,11 +1121,13 @@ RSpec.describe Kaleidl::CLI do
       expect(output).to include("usage: kaleidl <command>")
     end
 
-    it "names the profile list and init commands in the usage" do
+    it "names the label-report, profile list and init commands in the usage" do
       status, output, = run_cli("help")
       expect(status).to eq(0)
-      expect(output).to include("profile list [--json]")
+      expect(output).to include("label-report [--catalog FILE] [--compiled] [--format json|text] PROFILE DOCUMENT")
+      expect(output).to include("profile list [--conventions|--flavors] [--json]")
       expect(output).to include("init CONVENTION [--format lml|yaml] [--out FILE]")
+      expect(output).to include("init --flavor ID [--format lml|yaml] [--out FILE]")
     end
   end
 
@@ -1055,6 +1176,28 @@ RSpec.describe Kaleidl::CLI do
       expect(err).to be_empty
       expect(status.exitstatus).to eq(0)
       expect(Kaleidl.load_yaml(out).style).not_to be_nil
+    end
+
+    it "lists the flavors and initializes a flavor profile" do
+      out, err, status = run_exe("profile", "list", "--flavors", "--json")
+      expect(err).to be_empty
+      expect(status.exitstatus).to eq(0)
+      expect(JSON.parse(out).map { |entry| entry["id"] }).to eq(Kaleidl::Flavors.ids)
+
+      out, err, status = run_exe("init", "--flavor", "iso", "--format", "lml")
+      expect(err).to be_empty
+      expect(status.exitstatus).to eq(0)
+      expect(Kaleidl.load_lml(out).style).not_to be_nil
+    end
+
+    it "prints a label report with the error-tolerant labeling" do
+      out, err, status = run_exe("label-report", profile_lml, document)
+      expect(err).to be_empty
+      expect(status.exitstatus).to eq(0)
+      report = JSON.parse(out)
+      expect(report.keys).to eq(%w[labels anchors errors])
+      expect(report["labels"]).to eq(expected)
+      expect(report["errors"]).to eq([])
     end
   end
 end
