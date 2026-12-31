@@ -14,12 +14,13 @@ module Kaleidl
       usage: kaleidl <command> [options] [args]
 
       commands:
-        label [--catalog FILE] [--format json|text|manifest] [--compiled] PROFILE DOCUMENT
+        label [--catalog FILE] [--format json|text|manifest|jsonld] [--compiled] PROFILE DOCUMENT
             label the document tree with the profile; prints the labels
             keyed by element id (assignment and reference); manifest adds
             each label's provenance: hierarchical path, sequence_value,
-            position, labeller_id and anchor; --compiled reads a compiled
-            profile
+            position, labeller_id and anchor; jsonld prints the JSON-LD
+            label manifest (kaleidl-label-manifest-jsonld/1); --compiled
+            reads a compiled profile
         label-report [--catalog FILE] [--compiled] [--format json|text] PROFILE DOCUMENT
             error-tolerant labeling: every element that renders keeps its
             label, every element that fails is omitted and recorded under
@@ -143,14 +144,14 @@ module Kaleidl
       format = "json"
       compiled = false
       OptionParser.new do |opts|
-        opts.banner = "usage: kaleidl label [--catalog FILE] [--format json|text|manifest] [--compiled] PROFILE DOCUMENT"
+        opts.banner = "usage: kaleidl label [--catalog FILE] [--format json|text|manifest|jsonld] [--compiled] PROFILE DOCUMENT"
         opts.on("--catalog FILE", "host label catalog: JSON message id -> Fluent pattern") { |v| catalog_path = v }
-        opts.on("--format FORMAT", %w[json text manifest], "json (default), text or manifest") { |v| format = v }
+        opts.on("--format FORMAT", %w[json text manifest jsonld], "json (default), text, manifest or jsonld") { |v| format = v }
         opts.on("--compiled", "PROFILE is a compiled profile (kaleidl compile), not LML or YAML") { compiled = true }
       end.parse!(argv)
       profile_path, document_path = argv
       unless profile_path && document_path
-        raise Failure.new("usage: kaleidl label [--catalog FILE] [--format json|text|manifest] [--compiled] PROFILE DOCUMENT", 2)
+        raise Failure.new("usage: kaleidl label [--catalog FILE] [--format json|text|manifest|jsonld] [--compiled] PROFILE DOCUMENT", 2)
       end
 
       profile = load_profile_arg(profile_path, compiled: compiled)
@@ -165,6 +166,8 @@ module Kaleidl
         labels.each { |id, label| $stdout.puts "#{id}\t#{label.value}\t#{label.reference}" }
       when "manifest"
         $stdout.puts JSON.generate(result.manifest)
+      when "jsonld"
+        $stdout.print(result.manifest_jsonld_json)
       else
         out = labels.to_h do |id, label|
           [id, { "assignment" => label.value, "reference" => label.reference }]

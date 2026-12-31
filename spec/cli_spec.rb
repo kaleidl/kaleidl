@@ -172,6 +172,37 @@ RSpec.describe Kaleidl::CLI do
         "labeller_id" => "note_labeller")
     end
 
+    it "prints the JSON-LD label manifest with --format jsonld" do
+      status, output, = run_cli("label", profile_lml, document, "--format", "jsonld")
+      expect(status).to eq(0)
+      expect(output).to end_with("\n")
+      jsonld = JSON.parse(output)
+      expect(jsonld.keys).to eq(%w[@context @type schema labels])
+      expect(jsonld["@type"]).to eq("LabelManifest")
+      expect(jsonld["schema"]).to eq("kaleidl-label-manifest-jsonld/1")
+      expect(jsonld["@context"]).to eq(
+        "@vocab" => "https://www.kaleidl.org/ns#",
+        "labels" => { "@container" => "@list" }
+      )
+      expect(jsonld["labels"].map { |entry| entry["element"] })
+        .to eq(document_ids(document_hash["root"]).select { |id| expected.key?(id) })
+      jsonld["labels"].each do |entry|
+        expect(entry.keys).to eq(%w[@type element assignment reference hierarchical sequence_value position labeller_id anchor])
+        expect(entry["@type"]).to eq("ElementLabel")
+        expect(entry["assignment"]).to eq(expected[entry["element"]]["assignment"])
+        expect(entry["reference"]).to eq(expected[entry["element"]]["reference"])
+      end
+      expect(jsonld["labels"].first).to eq(
+        "@type" => "ElementLabel", "element" => "c1",
+        "assignment" => "Clause 1", "reference" => "Clause 1",
+        "hierarchical" => "1", "sequence_value" => "1", "position" => 1,
+        "labeller_id" => "clause_labeller", "anchor" => nil
+      )
+      result = Kaleidl::Runtime::Engine.new(Kaleidl.load_profile(profile_lml))
+        .label(Kaleidl::CLI.build_element(document_hash["root"]))
+      expect(output).to eq(result.manifest_jsonld_json)
+    end
+
     it "applies a host label catalog (--catalog)" do
       catalog = file_with({ "clause" => "Article" }, ".json")
       status, output, = run_cli("label", profile_lml, document, "--catalog", catalog)

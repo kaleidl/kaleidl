@@ -10,6 +10,14 @@ module Kaleidl
     class Result
       include Enumerable
 
+      # The schema tag of the JSON-LD label manifest (kaleidl/kaleidl#134):
+      # {#manifest_jsonld} writes it under "schema".
+      MANIFEST_JSONLD_SCHEMA = "kaleidl-label-manifest-jsonld/1"
+
+      # The @vocab namespace of the JSON-LD label manifest: the Kaleidl
+      # vocabulary the manifest's members project into.
+      MANIFEST_JSONLD_VOCAB = "https://www.kaleidl.org/ns#"
+
       def initialize
         @labels = []
         @by_element = {}.compare_by_identity
@@ -100,6 +108,39 @@ module Kaleidl
         manifest.empty? ? "{}\n" : "#{JSON.pretty_generate(manifest)}\n"
       end
 
+      # The JSON-LD projection of the label manifest
+      # (kaleidl/kaleidl#134, schema `kaleidl-label-manifest-jsonld/1`): the
+      # `LabelManifest` envelope carrying one `ElementLabel` per {#manifest}
+      # entry, in the manifest's order and under its rules (elements
+      # without an id are omitted; a repeated id keeps its first position
+      # and takes the last label). Each entry carries the manifest's own
+      # members plus `element` (the element id); key order is fixed for
+      # byte-for-byte parity. An empty manifest still emits the envelope
+      # with an empty `labels` array. `anchor` doubles as a stable
+      # fragment identifier for standards-as-data addressing.
+      def manifest_jsonld
+        {
+          "@context" => {
+            "@vocab" => MANIFEST_JSONLD_VOCAB,
+            "labels" => { "@container" => "@list" },
+          },
+          "@type" => "LabelManifest",
+          "schema" => MANIFEST_JSONLD_SCHEMA,
+          "labels" => manifest.map do |id, record|
+            manifest_jsonld_entry(id, record)
+          end,
+        }
+      end
+
+      # The JSON-LD label manifest as pretty-printed JSON (2-space indent)
+      # with a trailing newline — the CLI's `--format jsonld` output. An
+      # empty manifest still emits the envelope with `"labels": []`; empty
+      # containers stay on one line on every Ruby version (json 2.x
+      # renders them across lines while Ruby 4.x keeps them inline).
+      def manifest_jsonld_json
+        "#{pretty_json(manifest_jsonld)}\n"
+      end
+
       # Makes this result shareable read-only across Ractors and returns
       # it: the result, its labels and the content elements it references
       # (the run's shareable closure) are deep-frozen in place. A result
@@ -107,6 +148,33 @@ module Kaleidl
       # tree; call this once the tree is final.
       def make_shareable
         Ractor.make_shareable(self)
+      end
+
+      private
+
+      # One JSON-LD ElementLabel record: the element id under `element`
+      # and the manifest record's members, in the format's fixed key order.
+      def manifest_jsonld_entry(id, record)
+        {
+          "@type" => "ElementLabel",
+          "element" => id,
+          "assignment" => record["assignment"],
+          "reference" => record["reference"],
+          "hierarchical" => record["hierarchical"],
+          "sequence_value" => record["sequence_value"],
+          "position" => record["position"],
+          "labeller_id" => record["labeller_id"],
+          "anchor" => record["anchor"],
+        }
+      end
+
+      # Pretty-printed JSON with empty arrays and objects kept on one line
+      # ("[]", "{}"): json 2.x (Ruby 3.1-3.3) renders them across lines
+      # while Ruby 4.x keeps them inline.
+      def pretty_json(value)
+        JSON.pretty_generate(value)
+          .gsub(/\[\n\s*\]/, "[]")
+          .gsub(/\{\n\s*\}/, "{}")
       end
     end
   end

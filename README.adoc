@@ -83,6 +83,7 @@ The gem ships the `kaleidl` executable (`exe/kaleidl`, backed by
 
     kaleidl label PROFILE DOCUMENT                       # {id: {assignment, reference}}
     kaleidl label --format manifest PROFILE DOCUMENT     # full provenance per id
+    kaleidl label --format jsonld PROFILE DOCUMENT       # JSON-LD label manifest
     kaleidl label-report PROFILE DOCUMENT                # error-tolerant {labels, anchors, errors}
     kaleidl verify PROFILE DOCUMENT [--labels FILE]      # drift check
     kaleidl compile PROFILE out.kaleidl.json             # compiled-profile cache
@@ -592,6 +593,22 @@ exposes the last run's manifest through `#manifest` / `#manifest_json`
 (and its maps through `#labels_by_element_id` — alias `labels` — and
 `#anchors_by_element_id`). The CLI prints it with
 `kaleidl label --format manifest`.
+
+== JSON-LD label manifest (kaleidl/kaleidl#134)
+
+`Runtime::Result#manifest_jsonld` projects the label manifest into the
+`kaleidl-label-manifest-jsonld/1` JSON-LD envelope — `@context`, `@type`
+(`LabelManifest`), `schema` and `labels` — with one `ElementLabel` per
+manifest entry, in the manifest's order and under its rules, each
+carrying `element` (the element id) and the manifest record's own
+members (`assignment`, `reference`, `hierarchical`, `sequence_value`,
+`position`, `labeller_id` and `anchor`, null when absent) in a fixed key
+order. An empty manifest still emits the envelope with `"labels": []`;
+`anchor` doubles as a stable fragment identifier for standards-as-data
+addressing. `Result#manifest_jsonld_json` is the pretty-printed JSON
+(2-space indent) with a trailing newline, and `Runtime::Engine` exposes
+`#manifest_jsonld` / `#manifest_jsonld_json` for the last run. The CLI
+prints it with `kaleidl label --format jsonld`.
 
 == Incremental relabel (kaleidl/kaleidl-rs#91)
 
