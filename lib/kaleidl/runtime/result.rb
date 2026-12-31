@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "json"
+
 module Kaleidl
   module Runtime
     # The output of a labeling run: the Kaleidl::Label assigned to each
@@ -72,6 +74,28 @@ module Kaleidl
 
           hash[label.element.id] = label.anchor
         end
+      end
+
+      # The label manifest (kaleidl/kaleidl-rs#85): every labeled
+      # element's full {Label#manifest} record keyed by element id, in
+      # document order — the provenance behind each label, not only its
+      # two rendered forms. Elements without a non-empty id are omitted;
+      # a repeated id keeps its first position and takes the last label.
+      def manifest
+        @labels.each_with_object({}) do |label, out|
+          next unless label.element
+
+          id = label.element.id
+          next if id.nil? || id.empty?
+
+          out[id] = label.manifest
+        end
+      end
+
+      # The label manifest as pretty-printed JSON with a trailing newline
+      # (the core's `manifest_json`).
+      def manifest_json
+        "#{JSON.pretty_generate(manifest)}\n"
       end
 
       # Makes this result shareable read-only across Ractors and returns

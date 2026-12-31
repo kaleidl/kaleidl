@@ -28,8 +28,10 @@ Gem::Specification.new do |spec|
   spec.required_ruby_version = ">= 3.1"
 
   spec.files = Dir["lib/**/*.lml"] + Dir["lib/**/*.rb"] +
-    Dir["lib/**/*.json"] +
+    Dir["lib/**/*.json"] + Dir["exe/*"] +
     Dir["LICENSE.txt"] + Dir["README.adoc"]
+  spec.bindir = "exe"
+  spec.executables = ["kaleidl"]
   spec.require_paths = ["lib"]
 
   spec.add_dependency "precono", "~> 0.1"

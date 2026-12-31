@@ -21,11 +21,29 @@ module Kaleidl
       def load(text)
         new.load(text)
       end
+
+      # Builds a profile from an `instances` sequence in the shared
+      # `{name, type, properties}` shape — the YAML realization's
+      # `instances` and the compiled-profile envelope's `instances`
+      # (kaleidl/kaleidl-rs#86). The same validation as {load} applies:
+      # unique names, known models and references that resolve to a
+      # declared instance or a built-in sequence.
+      def load_instances(raw_instances)
+        new.load_instances(raw_instances)
+      end
     end
 
     def load(text)
       document = parse_document(text)
-      instances = document["instances"].map { |raw| build_instance(raw) }
+      load_instances(document["instances"])
+    end
+
+    # Builds a profile from the instance mappings (the shared loader
+    # path of the YAML realization and the compiled-profile cache).
+    def load_instances(raw_instances)
+      raise Kaleidl::ParseError, "`instances` must be a sequence" unless raw_instances.is_a?(Array)
+
+      instances = raw_instances.map { |raw| build_instance(raw) }
       ProfileLoader.new.load_instances(instances,
                                        declared_names: declared_names(instances))
     end
@@ -43,7 +61,6 @@ module Kaleidl
         raise Kaleidl::ParseError,
               "unsupported schema #{document["schema"].inspect}; expected #{SCHEMA.inspect}"
       end
-      raise Kaleidl::ParseError, "`instances` must be a sequence" unless document["instances"].is_a?(Array)
 
       document
     end

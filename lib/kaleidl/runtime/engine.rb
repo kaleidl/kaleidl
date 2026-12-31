@@ -60,18 +60,79 @@ module Kaleidl
         @totals = Hash.new(0)
         @counts = Hash.new(0)
         @result = Result.new
+        @tree = nil
+        @labeled = false
       end
 
       # Labels the content tree rooted at `root` and returns the
       # Kaleidl::Runtime::Result (frozen: the run's output is read-only;
-      # {Result#make_shareable} makes it shareable across Ractors).
+      # {Result#make_shareable} makes it shareable across Ractors). The
+      # labeled tree stays with the engine, so {#relabel} can edit the
+      # labeling afterwards.
       def label(root)
         reset_run
         walk(root, [])
         render
+        @tree = root
+        @labeled = true
         @result.freeze
       end
       alias label_document label
+
+      # The label manifest of the last {#label} (or {#relabel}) run
+      # ({Result#manifest}): every labeled element's full record keyed
+      # by element id, in document order.
+      def manifest
+        @result.manifest
+      end
+
+      # The label manifest as pretty-printed JSON with a trailing newline
+      # ({Result#manifest_json}).
+      def manifest_json
+        @result.manifest_json
+      end
+
+      # Element id → Label for the last {#label} (or {#relabel}) run
+      # ({Result#labels_by_element_id}).
+      def labels_by_element_id
+        @result.labels_by_element_id
+      end
+      alias labels labels_by_element_id
+
+      # Element id → anchor for the last {#label} (or {#relabel}) run
+      # ({Result#anchors_by_element_id}).
+      def anchors_by_element_id
+        @result.anchors_by_element_id
+      end
+
+      # Re-labels one replaced subtree from the last {#label} (or
+      # {#relabel}) — the core's incremental relabel
+      # (kaleidl/kaleidl-rs#91). `path` is the child-index path of the
+      # replaced element from the tree root (`[1, 0]` is the first child
+      # of the root's second child) and `subtree` its new content, a
+      # {ContentElement}. The labeling is recomputed over the edited tree
+      # (the naive recompute path), so the result is the same as a full
+      # {#label} of the edited tree, anchors included; the engine edits
+      # its own tree snapshot, never the caller's tree. Returns self.
+      def relabel(path, subtree)
+        unless @labeled
+          raise Kaleidl::Error, "relabel requires a completed label()"
+        end
+        unless subtree.is_a?(Kaleidl::ContentElement)
+          raise Kaleidl::Error,
+            "relabel subtree must be a ContentElement, got #{subtree.class}"
+        end
+
+        indices = relabel_path(path)
+        edited = splice_tree(@tree, indices, subtree)
+        reset_run
+        walk(edited, [])
+        render
+        @tree = edited
+        @labeled = true
+        @result.freeze
+        self
+      end
 
       # Error-tolerant labeling (kaleidl/kaleidl-rs#136): the same plan
       # as {#label}, but each element renders independently — an element
@@ -115,6 +176,51 @@ module Kaleidl
         @plan = []
         @totals = Hash.new(0)
         @counts = Hash.new(0)
+        @tree = nil
+        @labeled = false
+      end
+
+      # Validates and normalizes a relabel path: an Array of non-negative
+      # Integers (child indices from the tree root).
+      def relabel_path(path)
+        unless path.is_a?(Array) && path.all? { |index| index.is_a?(Integer) }
+          raise Kaleidl::Error, "relabel path must be an Array of child indices"
+        end
+        if path.any?(&:negative?)
+          raise Kaleidl::Error, "relabel path indices must not be negative"
+        end
+
+        path
+      end
+
+      # The edited tree for a relabel: clones the nodes along `path` (so
+      # the caller's tree is not mutated) and replaces the element at
+      # `path` with `subtree`. An empty path replaces the root.
+      def splice_tree(node, path, subtree)
+        return subtree if path.empty?
+
+        index = path.first
+        children = Array(node.children)
+        unless index < children.size
+          raise Kaleidl::Error,
+            "relabel path #{path.inspect} is not in the labeled tree"
+        end
+
+        edited_children = children.dup
+        edited_children[index] = splice_tree(children[index], path[1..],
+                                             subtree)
+        clone_element(node, edited_children)
+      end
+
+      # A copy of +element+ carrying +children+; the other attributes are
+      # carried over verbatim.
+      def clone_element(element, children)
+        Kaleidl::ContentElement.new(
+          id: element.id, type: element.type,
+          label_context: element.label_context,
+          definition: element.definition, number: element.number,
+          target: element.target, children: children,
+        )
       end
 
       # MN 112 step 1 has two independent resolutions:

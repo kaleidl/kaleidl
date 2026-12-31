@@ -47,5 +47,22 @@ module Kaleidl
     def reference
       global_value
     end
+
+    # The explainable-labels record of this label (kaleidl/kaleidl-rs#85):
+    # +assignment+ (the value), +reference+, +hierarchical+,
+    # +sequence_value+, +position+, +labeller_id+ and +anchor+ — the
+    # optional members are null when absent, as the core's manifest
+    # record carries them.
+    def manifest
+      {
+        "assignment" => value,
+        "reference" => reference,
+        "hierarchical" => hierarchical,
+        "sequence_value" => sequence_value,
+        "position" => position,
+        "labeller_id" => labeller_id,
+        "anchor" => anchor,
+      }
+    end
   end
 end

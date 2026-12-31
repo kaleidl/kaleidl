@@ -5,6 +5,56 @@ as `ladl` from v0.1.0 through v0.1.5; at v0.1.6 it is renamed `kaleidl`
 — LADL stays the name of the language it implements — and the version
 line continues unbroken.
 
+## [Unreleased]
+
+### Added
+
+- The `kaleidl` command line (kaleidl/kaleidl#128): `exe/kaleidl` and
+  `Kaleidl::CLI` over the pure-Ruby API, matching the other runtimes'
+  command lines (the gemspec ships the executable). Subcommands: `label`
+  (`--format json|text|manifest`, `--catalog`, `--compiled`), `verify`,
+  `compile`, `to-lml`, `validate`, `lint` (`--format text|json|sarif`,
+  `--sarif`; SARIF through `Precono.to_sarif`), `diff` (`--format
+  text|json`, comparing anchors), `lint-document` (`--format
+  text|json|sarif`), `profile list` (`--json`), `init CONVENTION`
+  (`--format lml|yaml`, `--out`), `version` and `help`.
+- Label manifest (kaleidl/kaleidl-rs#85, anchor since #136):
+  `Runtime::Result#manifest` returns every labeled element's full record
+  keyed by element id in document order — `assignment`, `reference`,
+  `hierarchical`, `sequence_value`, `position`, `labeller_id` and
+  `anchor` (null when absent) — with `Result#manifest_json` as
+  pretty-printed JSON and `Label#manifest` as one label's record;
+  `Runtime::Engine#manifest` / `#manifest_json` expose the last run's
+  manifest, and `#labels_by_element_id` (alias `labels`) /
+  `#anchors_by_element_id` the last run's maps.
+- Incremental relabel (kaleidl/kaleidl-rs#91):
+  `Runtime::Engine#relabel(path, subtree)` replaces the subtree at a
+  child-index path (an empty path replaces the root) and rebuilds the
+  labeling over the edited tree — the result equals a full `label` of
+  the edited tree, anchors included, and chains; the engine edits its
+  own tree snapshot (the caller's tree is not mutated). A relabel
+  without a completed `label()` (or after `label_report`) and a path
+  not in the labeled tree raise `Kaleidl::Error`.
+- Compiled profile (kaleidl/kaleidl-rs#86):
+  `Kaleidl::COMPILED_PROFILE_SCHEMA` (`kaleidl-profile-compiled/1`),
+  `Kaleidl.profile_to_compiled(profile)` / `Profile#to_compiled` write
+  the compact JSON envelope of `{name, type, properties}` instances (the
+  core's bytes, references as `{"ref": Name}` mappings) and
+  `Kaleidl.load_profile_compiled(source)` loads it through the loaders'
+  validation (foreign schema tags, malformed caches and unresolved
+  references are refused).
+- Convention profile library (kaleidl/kaleidl-testsuite#121):
+  `lib/kaleidl/conventions.json` embeds the testsuite's
+  `data/conventions.json` (`kaleidl-conventions/1`, seven conventions),
+  and `Kaleidl::Conventions` (`SCHEMA`, `Convention`, `all`, `ids`,
+  `find`) backs `kaleidl profile list` and `kaleidl init`.
+- `Profile#==` / `eql?` / `hash` compare the loader's instance data, so
+  the LML, YAML and compiled realizations of the same profile compare
+  equal; `Kaleidl.version` reports the gem/engine version; and
+  `Kaleidl::YamlLoader.load_instances` builds a profile from an
+  `{name, type, properties}` instance list (shared with the compiled
+  cache).
+
 ## [0.1.31] - 2026-12-31
 
 ### Added
