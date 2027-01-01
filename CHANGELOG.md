@@ -5,6 +5,14 @@ as `ladl` from v0.1.0 through v0.1.5; at v0.1.6 it is renamed `kaleidl`
 — LADL stays the name of the language it implements — and the version
 line continues unbroken.
 
+## [0.1.35] - 2027-01-01
+
+### Changed
+
+- Fleet alignment: no engine or API changes in this release; the
+  version follows the fleet's 0.1.33 line (kaleidl-rs, kaleidl-py and
+  kaleidl-ts 0.1.33, kaleidl-ruby 0.1.44, kaleidl-testsuite v0.1.16).
+
 ## [0.1.34] - 2027-01-01
 
 ### Added
