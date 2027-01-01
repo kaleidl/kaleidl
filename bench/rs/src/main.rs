@@ -43,6 +43,11 @@ impl From<&RawElement> for kaleidl::Element {
             etype: raw.etype.clone(),
             id: raw.id.clone(),
             context: raw.context.clone(),
+            // The bench tree carries no prose definitions, explicit
+            // numbers or cross-element references.
+            definition: None,
+            number: None,
+            target: None,
             children: raw.children.iter().map(Into::into).collect(),
         }
     }
