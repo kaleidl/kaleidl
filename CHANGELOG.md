@@ -5,6 +5,16 @@ as `ladl` from v0.1.0 through v0.1.5; at v0.1.6 it is renamed `kaleidl`
 — LADL stays the name of the language it implements — and the version
 line continues unbroken.
 
+## [0.1.36] - 2027-01-01
+
+### Changed
+
+- Dependency floors refreshed to the current published versions
+  (kaleidl/kaleidl#143): `rhoella` `~> 0.3.107` (was `~> 0.3.83`),
+  `rhoella-cldr` `~> 0.2.57` (was `~> 0.2.44`), `lutaml` `~> 0.12.82`
+  (was `~> 0.12.48`). No engine or API changes; `bundle exec rspec`
+  passes 496 examples on the refreshed dependency set.
+
 ## [0.1.35] - 2027-01-01
 
 ### Changed
