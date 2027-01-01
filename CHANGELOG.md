@@ -5,6 +5,18 @@ as `ladl` from v0.1.0 through v0.1.5; at v0.1.6 it is renamed `kaleidl`
 — LADL stays the name of the language it implements — and the version
 line continues unbroken.
 
+## [0.1.37] - 2027-01-02
+
+### Changed
+
+- Tooling and CI only; no gem code changes. A hand-written
+  `release-notes` workflow creates the GitHub Release for each `v*` tag
+  from the matching CHANGELOG.md section (kaleidl/kaleidl#147), and
+  `bench/rs/Cargo.lock` is refreshed against the current core —
+  `serde_json` 1.0.158, `yaml_serde`/`libyaml-rs` replacing
+  `serde_yaml`/`unsafe-libyaml`, `parsanol` 1.8.44
+  (kaleidl/kaleidl#146).
+
 ## [0.1.36] - 2027-01-01
 
 ### Changed
