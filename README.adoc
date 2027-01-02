@@ -25,13 +25,15 @@ the specification is kept as the conformance fixture
 The pure-Ruby line is released by `v`-prefixed git tag only: from 0.1.23
 the `kaleidl` gem record is published by
 https://github.com/kaleidl/kaleidl-ruby[kaleidl-ruby], the native runtime.
-Each GitHub Release of this repository carries three assets:
+Each GitHub Release of this repository carries four assets:
 
 * `kaleidl-<version>.tar.gz` — the tagged source snapshot, produced with
   `git archive`;
 * `SHA256SUMS` — the SHA-256 digest of the snapshot;
 * `SHA256SUMS.sigstore.json` — the keyless Sigstore signature (cosign
-  bundle) over `SHA256SUMS`, signed in GitHub Actions.
+  bundle) over `SHA256SUMS`, signed in GitHub Actions;
+* `kaleidl-<version>.intoto.jsonl` — the SLSA build provenance attestation
+  bundle for the snapshot, downloaded from GitHub's attestation store.
 
 Download the assets for a release and verify them:
 
@@ -46,11 +48,23 @@ cosign verify-blob \
   SHA256SUMS
 
 sha256sum -c SHA256SUMS
+
+gh attestation verify kaleidl-0.1.37.tar.gz --repo kaleidl/kaleidl
 ----
 
 `cosign verify-blob` confirms the checksum file was signed by a workflow
 in this repository (keyless, via the GitHub Actions OIDC issuer);
-`sha256sum -c` confirms the source snapshot matches the signed checksum.
+`sha256sum -c` confirms the source snapshot matches the signed checksum;
+`gh attestation verify` confirms the snapshot's SLSA build provenance
+attestation was issued by this repository's release workflow. The attached
+`kaleidl-<version>.intoto.jsonl` bundle also supports offline verification:
+
+[source,sh]
+----
+gh attestation verify kaleidl-0.1.37.tar.gz \
+  --bundle kaleidl-0.1.37.intoto.jsonl \
+  --repo kaleidl/kaleidl
+----
 
 == Usage
 

@@ -1,16 +1,19 @@
 name: sign-release
 
-# Signed release assets (kaleidl/kaleidl#151): attaches the tagged source
-# snapshot, its SHA256SUMS checksum file and a keyless Sigstore signature of
-# the checksum file to the GitHub Release for a `v`-prefixed tag.
+# Signed release assets (kaleidl/kaleidl#151, kaleidl/kaleidl#160): attaches
+# the tagged source snapshot, its SHA256SUMS checksum file, a keyless Sigstore
+# signature of the checksum file and a SLSA build provenance attestation
+# bundle to the GitHub Release for a `v`-prefixed tag.
 #
 # The pure-Ruby line is released by tag only (no gem push), so the tagged
 # source snapshot built with `git archive` is the release artifact. The
-# three assets are:
+# four assets are:
 #
-#   kaleidl-<version>.tar.gz       the source snapshot of the tagged tree
-#   SHA256SUMS                     `<sha256>  kaleidl-<version>.tar.gz`
-#   SHA256SUMS.sigstore.json       the keyless Sigstore bundle over SHA256SUMS
+#   kaleidl-<version>.tar.gz        the source snapshot of the tagged tree
+#   SHA256SUMS                      `<sha256>  kaleidl-<version>.tar.gz`
+#   SHA256SUMS.sigstore.json        the keyless Sigstore bundle over SHA256SUMS
+#   kaleidl-<version>.intoto.jsonl  the SLSA provenance attestation bundle
+#                                   downloaded from GitHub for the tarball
 #
 # Runs as a reusable workflow called by release-notes.yml after the Release
 # is created, and directly on workflow_dispatch to backfill an existing
@@ -27,6 +30,7 @@ name: sign-release
 #     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
 #     SHA256SUMS
 #   sha256sum -c SHA256SUMS
+#   gh attestation verify kaleidl-<version>.tar.gz --repo kaleidl/kaleidl
 on:
   workflow_call:
     inputs:
@@ -43,7 +47,9 @@ on:
 
 # No top-level permissions (OpenSSF Scorecard Token-Permissions,
 # kaleidl/kaleidl#152): the sign job alone needs contents: write (upload the
-# release assets) and id-token: write (keyless Sigstore OIDC signing).
+# release assets), id-token: write (keyless Sigstore OIDC signing and
+# attestation signing) and attestations: write (store the provenance
+# attestation).
 permissions: {}
 
 concurrency:
@@ -56,6 +62,7 @@ jobs:
     permissions:
       contents: write
       id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -92,6 +99,11 @@ jobs:
           cat "$dir/SHA256SUMS"
           echo "ASSET_DIR=$dir" >> "$GITHUB_ENV"
 
+      - name: Attest the source snapshot
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: ${{ env.ASSET_DIR }}/kaleidl-${{ env.VERSION }}.tar.gz
+
       - name: Sign the checksums with cosign (keyless)
         run: |
           set -euo pipefail
@@ -108,6 +120,25 @@ jobs:
             --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
             "$ASSET_DIR/SHA256SUMS"
 
+      - name: Download the attestation bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          bundle_dir="$RUNNER_TEMP/attestation-bundle"
+          mkdir -p "$bundle_dir"
+          cd "$bundle_dir"
+          gh attestation download "$ASSET_DIR/kaleidl-${VERSION}.tar.gz" \
+            --repo "$GITHUB_REPOSITORY"
+          digest="$(sha256sum "$ASSET_DIR/kaleidl-${VERSION}.tar.gz" | cut -d' ' -f1)"
+          bundle="$bundle_dir/sha256:${digest}.jsonl"
+          if [ ! -s "$bundle" ]; then
+            echo "::error::gh attestation download produced no bundle for kaleidl-${VERSION}.tar.gz (expected $bundle)"
+            exit 1
+          fi
+          cp "$bundle" "$ASSET_DIR/kaleidl-${VERSION}.intoto.jsonl"
+          wc -l "$ASSET_DIR/kaleidl-${VERSION}.intoto.jsonl"
+
       - name: Attach the assets to the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -117,4 +148,5 @@ jobs:
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
             "$ASSET_DIR/kaleidl-${VERSION}.tar.gz" \
             "$ASSET_DIR/SHA256SUMS" \
-            "$ASSET_DIR/SHA256SUMS.sigstore.json"
+            "$ASSET_DIR/SHA256SUMS.sigstore.json" \
+            "$ASSET_DIR/kaleidl-${VERSION}.intoto.jsonl"
