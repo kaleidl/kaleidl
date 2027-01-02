@@ -42,6 +42,27 @@ RSpec.describe Kaleidl::Lml::Parser do
       expect(negative.instances.first.attributes["increment"]).to eq(-1)
     end
 
+    it "parses leading-zero integers as decimal, not octal" do
+      # Integer(str) without a base reads a leading zero as octal and
+      # raises on 8/9 (fuzz finding, kaleidl/kaleidl#165); the core
+      # parses the same integer token in base 10.
+      leading = described_class.parse(
+        "instance A < NumericSequence {\n  increment = 0000000001071858767\n}\n",
+      )
+      expect(leading.instances.first.attributes["increment"]).to eq(1_071_858_767)
+      eight = described_class.parse(
+        "instance A < NumericSequence {\n  increment = 008\n}\n",
+      )
+      expect(eight.instances.first.attributes["increment"]).to eq(8)
+    end
+
+    it "rejects the ruzzy crash bytes with Kaleidl::ParseError" do
+      # The leading-zero token must reach the tokenizer, which then rejects
+      # the stray "?" — never a raw ArgumentError (kaleidl/kaleidl#165).
+      bytes = "\n,\n0000000001071858767?777777777777777777777777577777777\n\x03".b
+      expect { described_class.parse(bytes) }.to raise_error(Kaleidl::ParseError)
+    end
+
     it "parses true, false and null as bare references" do
       attrs = document.instances.first.attributes
       expect(attrs["flag"]).to eq("true")
