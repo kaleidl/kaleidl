@@ -212,5 +212,20 @@ RSpec.describe Kaleidl::Lml::Parser do
       doc = described_class.parse('instance Foo < Bar { x = "a\\nb" }')
       expect(doc.instances.first.attributes["x"]).to eq("a\nb")
     end
+
+    it "raises Kaleidl::ParseError on a minus without digits" do
+      expect { described_class.parse("instance Foo < Bar { x = - }") }
+        .to raise_error(Kaleidl::ParseError)
+    end
+
+    it "raises Kaleidl::ParseError on a number where an attribute name belongs" do
+      expect { described_class.parse("instance Foo < Bar { 5 }") }
+        .to raise_error(Kaleidl::ParseError)
+    end
+
+    it "raises Kaleidl::ParseError on a negative number where an attribute name belongs" do
+      expect { described_class.parse("instance Foo < Bar { -1 }") }
+        .to raise_error(Kaleidl::ParseError)
+    end
   end
 end

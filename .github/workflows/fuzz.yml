@@ -1,0 +1,49 @@
+name: fuzz
+
+# Coverage-guided fuzzing of the pure-Ruby LML parser with ClusterFuzzLite
+# and ruzzy (kaleidl/kaleidl#153): the harness (fuzz/fuzz_lml_parse.rb with
+# fuzz/fuzz_lml_parse_harness.rb) offers arbitrary bytes to
+# Kaleidl::Lml::Parser; a malformed document raises Kaleidl::ParseError, the
+# only rescued exception, so any other exception or sanitizer finding is a
+# parser bug.
+#
+# Nightly and on dispatch, never on pull requests: a fuzzing run is not part
+# of the PR gate. The build uses ClusterFuzzLite's build_fuzzers action
+# (language ruby; base-builder-ruby ships ruzzy), then run_fuzzers runs
+# fuzz_lml_parse for 60 seconds under the address sanitizer in batch mode
+# and uploads a crashing input as an artifact.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Build the fuzzers
+        uses: google/clusterfuzzlite/actions/build_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
+        with:
+          language: ruby
+          sanitizer: address
+
+      - name: Run fuzz_lml_parse
+        uses: google/clusterfuzzlite/actions/run_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
+        with:
+          language: ruby
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          fuzz-seconds: 60
+          sanitizer: address
+          mode: batch

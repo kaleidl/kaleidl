@@ -1,0 +1,8 @@
+# ClusterFuzzLite project metadata (kaleidl/kaleidl#153).
+homepage: "https://www.kaleidl.org"
+main_repo: "https://github.com/kaleidl/kaleidl"
+language: ruby
+fuzzing_engines:
+  - libfuzzer
+sanitizers:
+  - address
