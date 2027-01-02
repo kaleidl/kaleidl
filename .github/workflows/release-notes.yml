@@ -2,9 +2,12 @@ name: release-notes
 
 # Hand-written workflow (NOT Cimas-generated — do not move into the Cimas
 # templates): creates the GitHub Release for a release tag from the matching
-# CHANGELOG.md section (kaleidl/kaleidl#147). The Cimas `release.yml` tags
-# `v*` and publishes to RubyGems but creates no GitHub Release
-# (`release_notes: manual`), so this workflow supplies the release notes.
+# CHANGELOG.md section (kaleidl/kaleidl#147), then calls the reusable
+# sign-release.yml (kaleidl/kaleidl#151) to attach the tagged source
+# snapshot, its SHA256SUMS and a keyless Sigstore signature to that
+# Release. The Cimas `release.yml` tags `v*` and publishes to RubyGems but
+# creates no GitHub Release (`release_notes: manual`), so this workflow
+# supplies the release notes.
 #
 # Runs on every `v*` tag push and on manual dispatch (for backfills of tags
 # that were pushed before this workflow existed, e.g. v0.1.36).
@@ -25,12 +28,15 @@ on:
         required: true
         type: string
 
-permissions:
-  contents: write
+# No top-level permissions (OpenSSF Scorecard Token-Permissions,
+# kaleidl/kaleidl#152): each job declares only what it needs.
+permissions: {}
 
 jobs:
   release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -102,3 +108,16 @@ jobs:
             --title "kaleidl v${VERSION}" \
             --notes-file "$NOTES_FILE" \
             --verify-tag
+
+  # Attach the signed release assets after the Release exists
+  # (kaleidl/kaleidl#151). The signing step needs its own OIDC token for
+  # keyless Sigstore, so it runs in the reusable workflow with
+  # contents: write + id-token: write.
+  sign:
+    needs: release
+    permissions:
+      contents: write
+      id-token: write
+    uses: ./.github/workflows/sign-release.yml
+    with:
+      tag: ${{ inputs.tag || github.ref_name }}
