@@ -20,6 +20,38 @@ the specification is kept as the conformance fixture
 
     gem install kaleidl
 
+== Verifying releases
+
+The pure-Ruby line is released by `v`-prefixed git tag only: from 0.1.23
+the `kaleidl` gem record is published by
+https://github.com/kaleidl/kaleidl-ruby[kaleidl-ruby], the native runtime.
+Each GitHub Release of this repository carries three assets:
+
+* `kaleidl-<version>.tar.gz` — the tagged source snapshot, produced with
+  `git archive`;
+* `SHA256SUMS` — the SHA-256 digest of the snapshot;
+* `SHA256SUMS.sigstore.json` — the keyless Sigstore signature (cosign
+  bundle) over `SHA256SUMS`, signed in GitHub Actions.
+
+Download the assets for a release and verify them:
+
+[source,sh]
+----
+gh release download v0.1.37 --repo kaleidl/kaleidl
+
+cosign verify-blob \
+  --bundle SHA256SUMS.sigstore.json \
+  --certificate-identity-regexp '^https://github.com/kaleidl/kaleidl/' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  SHA256SUMS
+
+sha256sum -c SHA256SUMS
+----
+
+`cosign verify-blob` confirms the checksum file was signed by a workflow
+in this repository (keyless, via the GitHub Actions OIDC issuer);
+`sha256sum -c` confirms the source snapshot matches the signed checksum.
+
 == Usage
 
 [source,ruby]
