@@ -5,6 +5,31 @@ as `ladl` from v0.1.0 through v0.1.5; at v0.1.6 it is renamed `kaleidl`
 — LADL stays the name of the language it implements — and the version
 line continues unbroken.
 
+## [0.1.39] - 2027-01-02
+
+### Fixed
+
+- Leading-zero integers in LML are parsed as decimal, not octal
+  (kaleidl/kaleidl#165): `lex_number` passed numeric tokens to
+  `Integer()` without a base, so a zero-padded literal such as `008`
+  raised `ArgumentError` and longer ones decoded as octal; it now
+  passes base 10. Found by ruzzy fuzzing.
+
+### Changed
+
+- Dependency pins for the moxml 0.7 / lutaml 0.12 fleet move
+  (kaleidl/kaleidl#167): add `moxml ~> 0.7` and move `lutaml` to
+  `~> 0.12` (was `~> 0.12.85`). Fresh resolution picks lutaml 0.12.90,
+  moxml 0.7.1 and canon 0.4.0; `rhoella`, `rhoella-cldr` and `precono`
+  floors are unchanged.
+- Release provenance (kaleidl/kaleidl#160): the signed release now also
+  attests the tagged source snapshot and attaches
+  `kaleidl-<version>.intoto.jsonl` beside `SHA256SUMS` and its Sigstore
+  bundle (`gh attestation verify`).
+- CI: coverage, bundler-audit and testsuite jobs default to Ruby 4.1
+  (kaleidl/kaleidl#164), and the ClusterFuzzLite base-builder-ruby image
+  is pinned by digest (kaleidl/kaleidl#159).
+
 ## [0.1.38] - 2027-01-02
 
 ### Fixed
