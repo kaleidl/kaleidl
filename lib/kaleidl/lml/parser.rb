@@ -389,7 +389,10 @@ module Kaleidl
           @pos += 1 while !eos? && @text[@pos] =~ /\d/
           raise ParseError, "invalid number at offset #{start}" if @pos == digits
 
-          [:number, Integer(@text[start...@pos])]
+          # Base 10 explicitly: Integer(str) reads a leading zero as octal
+          # and raises on 8/9 (fuzz finding, kaleidl/kaleidl#165); the core
+          # parses the same token with str::parse::<i64>() (base 10).
+          [:number, Integer(@text[start...@pos], 10)]
         end
 
         def lex_ident
