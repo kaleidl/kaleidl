@@ -6,7 +6,16 @@
 # no other gem dependencies are installed; .clusterfuzzlite/build.sh
 # stages lib/, the ruzzy tracer/harness pair and the ruzzy install into
 # $OUT.
-FROM gcr.io/oss-fuzz-base/base-builder-ruby:ubuntu-24-04
+# Pinned by digest (kaleidl/kaleidl#159, OpenSSF Scorecard
+# Pinned-Dependencies): the ubuntu-24-04 tag currently resolves to this
+# digest. Refresh with:
+#   docker buildx imagetools inspect \
+#     gcr.io/oss-fuzz-base/base-builder-ruby:ubuntu-24-04
+# and update both the tag and @sha256: digest below when OSS-Fuzz rebuilds
+# the builder image.
+# gcr.io/oss-fuzz-base/base-builder-ruby:ubuntu-24-04
+# sha256:7244c03d88f62236b13629c9bd8b3962c85ac1a83c3065b3beb8609218f9f9e3
+FROM gcr.io/oss-fuzz-base/base-builder-ruby:ubuntu-24-04@sha256:7244c03d88f62236b13629c9bd8b3962c85ac1a83c3065b3beb8609218f9f9e3
 
 COPY . $SRC/kaleidl
 COPY ./.clusterfuzzlite/build.sh $SRC/build.sh
