@@ -186,7 +186,8 @@ module Kaleidl
 
         if token[0] == :ident && token[1] == "definition" && peek != [:punct, "="]
           attributes["definition"] = parse_definition
-        elsif allow_isa && token[1].casecmp?("isa") && peek != [:punct, "="]
+        elsif allow_isa && token[0] == :ident &&
+              token[1].casecmp?("isa") && peek != [:punct, "="]
           @pending_isa = expect(:ident)[1]
           advance if peek && peek == [:punct, ";"]
         else
@@ -384,7 +385,10 @@ module Kaleidl
         def lex_number
           start = @pos
           @pos += 1 if @text[@pos] == "-"
+          digits = @pos
           @pos += 1 while !eos? && @text[@pos] =~ /\d/
+          raise ParseError, "invalid number at offset #{start}" if @pos == digits
+
           [:number, Integer(@text[start...@pos])]
         end
 
