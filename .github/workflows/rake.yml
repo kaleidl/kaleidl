@@ -7,6 +7,10 @@
 # reverts them.
 name: rake
 
+# No workflow-wide permissions: each job requests only what it needs
+# (OpenSSF Scorecard Token-Permissions, kaleidl/kaleidl#152).
+permissions: {}
+
 on:
   push:
     branches: [ master, main ]
