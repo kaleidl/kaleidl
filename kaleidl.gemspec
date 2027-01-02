@@ -39,9 +39,9 @@ Gem::Specification.new do |spec|
   spec.require_paths = ["lib"]
 
   spec.add_dependency "precono", "~> 0.1"
-  spec.add_dependency "rhoella", "~> 0.3.107"
-  spec.add_dependency "rhoella-cldr", "~> 0.2.57"
-  spec.add_dependency "lutaml", "~> 0.12.82"
+  spec.add_dependency "rhoella", "~> 0.3.109"
+  spec.add_dependency "rhoella-cldr", "~> 0.2.58"
+  spec.add_dependency "lutaml", "~> 0.12.85"
 
   spec.add_development_dependency "rake", "~> 13"
   spec.add_development_dependency "rspec", "~> 3"

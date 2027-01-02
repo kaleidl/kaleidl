@@ -5,6 +5,29 @@ as `ladl` from v0.1.0 through v0.1.5; at v0.1.6 it is renamed `kaleidl`
 — LADL stays the name of the language it implements — and the version
 line continues unbroken.
 
+## [0.1.38] - 2027-01-02
+
+### Fixed
+
+- LML parser exceptions found by ruzzy fuzzing
+  (kaleidl/kaleidl#155): `lex_number` called `Integer("-")` on a bare
+  minus and raised `ArgumentError`, and `parse_body_entry` called
+  `casecmp?` on a number token in an attribute-name position and raised
+  `NoMethodError`; both now raise `Kaleidl::ParseError`. Valid negative
+  integers and identifiers are unchanged.
+
+### Changed
+
+- Dependency floors refreshed to the current published versions
+  (kaleidl/kaleidl#157): `rhoella` `~> 0.3.109` (was `~> 0.3.107`),
+  `rhoella-cldr` `~> 0.2.58` (was `~> 0.2.57`), `lutaml`
+  `~> 0.12.85` (was `~> 0.12.82`). No other engine or API changes.
+- Releases are signed (kaleidl/kaleidl#151): the `release-notes`
+  workflow creates the GitHub Release from the matching CHANGELOG.md
+  section and `sign-release` attaches the tagged source snapshot
+  `kaleidl-<version>.tar.gz`, its `SHA256SUMS` and a keyless Sigstore
+  `SHA256SUMS.sigstore.json` bundle to the Release.
+
 ## [0.1.37] - 2027-01-02
 
 ### Changed
