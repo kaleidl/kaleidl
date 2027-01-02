@@ -41,7 +41,8 @@ Gem::Specification.new do |spec|
   spec.add_dependency "precono", "~> 0.1"
   spec.add_dependency "rhoella", "~> 0.3.109"
   spec.add_dependency "rhoella-cldr", "~> 0.2.58"
-  spec.add_dependency "lutaml", "~> 0.12.85"
+  spec.add_dependency "lutaml", "~> 0.12"
+  spec.add_dependency "moxml", "~> 0.7"
 
   spec.add_development_dependency "rake", "~> 13"
   spec.add_development_dependency "rspec", "~> 3"
